@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { getInProgressSession, mutateWorkoutSession } from '../repositories/workoutRepository';
+import { expireWorkoutSessions, workoutDayEndsAt, getInProgressSession, mutateWorkoutSession } from '../repositories/workoutRepository';
 import { getSettings } from '../repositories/settingsRepository';
 import { notificationPermission, notifyRestFinished, requestRestNotification } from '../services/restNotification';
 import { remainingSeconds } from '../utils/timer';
@@ -22,6 +22,10 @@ export function ActiveWorkout({ inSession }: { inSession: boolean }) {
     return () => { subscription.unsubscribe(); window.clearInterval(interval); document.removeEventListener('visibilitychange', tick); window.removeEventListener('pageshow', tick); };
   }, []);
   useEffect(() => {
+    if (session && now >= workoutDayEndsAt(session.startedAt)) void expireWorkoutSessions().catch(() => {});
+  }, [session, now]);
+  useEffect(() => {
+    if (session && now >= workoutDayEndsAt(session.startedAt)) return;
     const timer = session?.restTimer;
     if (!session || !timer || timer.expiredNotified || remainingSeconds(timer, now) > 0) return;
     let claimed = false;

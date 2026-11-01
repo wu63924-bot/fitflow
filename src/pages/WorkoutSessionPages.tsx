@@ -7,7 +7,7 @@ import { formatClock, formatDuration } from '../utils/format';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { listExercises } from '../repositories/exerciseRepository';
 import { getSettings } from '../repositories/settingsRepository';
-import { getWorkoutSession, listWorkoutSessions, mutateWorkoutSession } from '../repositories/workoutRepository';
+import { workoutDayEndsAt, getWorkoutSession, listWorkoutSessions, mutateWorkoutSession } from '../repositories/workoutRepository';
 import { addExerciseToWorkout } from '../services/workoutService';
 import { BackHeader, EmptyState, useToast } from '../components/UI';
 import type { WorkoutSession, WorkoutSessionExercise } from '../types';
@@ -56,6 +56,10 @@ export function SessionPage() {
     window.addEventListener('pageshow', recalibrate);
     return () => { window.clearInterval(intervalId); document.removeEventListener('visibilitychange', recalibrate); window.removeEventListener('pageshow', recalibrate); };
   }, [refresh]);
+
+  useEffect(() => {
+    if (session?.status === 'in_progress' && now >= workoutDayEndsAt(session.startedAt)) void refresh();
+  }, [session, now, refresh]);
 
   if (loading || !data) return <div className="page"><div className="loading-state"><span className="spinner" />正在恢复训练…</div></div>;
   if (!session || session.status !== 'in_progress') return <div className="page"><BackHeader title="训练已结束" /><EmptyState title="找不到进行中的训练">返回训练页开始新的训练。</EmptyState><button className="primary-button full-button" onClick={() => navigate('/workout')}>回到训练</button></div>;

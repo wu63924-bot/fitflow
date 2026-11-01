@@ -39,3 +39,7 @@ The training page offers a collapsed Default Rest entry, including when no rest 
 ## Edit today's completed workout
 
 The home page offers an edit button for its latest completed workout today (when no workout is in progress). Today's history detail offers an edit button on each completed workout. The dialog edits existing set weights, repetition counts and completion flags only. It does not add or delete exercises/sets, alter training times, reopen a session or restart a rest timer. Saving rechecks the current stored status and date inside the existing workout transaction. Invalid or stale edits roll back. A newly marked set uses the workout's original end time; clearing completion removes that set's completion timestamp. Capacity, completed counts and reports use the existing computed values, and the parent page reloads after save. No schema change is required.
+
+## 当天训练截止
+
+训练以开始时所在的本地日期为准，当天 24:00 自动结束，结束时间保存为当天 23:59:59.999，避免历史和统计计入次日。保留全部动作、组数、重量、次数和完成状态，清除休息计时并同步当天安排。页面运行时由现有秒级时钟检查；浏览器挂起或关闭时无法准点执行 JavaScript，恢复或读取训练时补结算为上述截止时间，不累计到第二天。

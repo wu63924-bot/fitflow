@@ -41,7 +41,7 @@ export function SessionPage() {
   const [draftInputs, setDraftInputs] = useState<Record<string, SetInput>>({});
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [restDetailsOpen, setRestDetailsOpen] = useState(false);
-  const [sessionRestDraft, setSessionRestDraft] = useState<string>();
+  const [restDrafts, setRestDrafts] = useState<Record<string, string>>({});
   const [addExerciseOpen, setAddExerciseOpen] = useState(false);
   const { data, loading, refresh, setData } = useAsyncData<SessionLoaded>(async () => {
     const [session, sessions, settings, exercises] = await Promise.all([getWorkoutSession(sessionId), listWorkoutSessions(), getSettings(), listExercises()]);
@@ -67,9 +67,6 @@ export function SessionPage() {
   const activeSession = session;
 
   const currentIndex = Math.max(0, Math.min(activeSession.currentExerciseIndex, Math.max(0, activeSession.exercises.length - 1)));
-  const restValues = activeSession.exercises.map(exercise => exercise.restSeconds);
-  const uniformRest = restValues.length > 0 && restValues.every(seconds => seconds === restValues[0]);
-  const defaultRestInput = sessionRestDraft ?? String(restValues[currentIndex] ?? 90);
   const timer = activeSession.restTimer;
   const remaining = timer ? remainingSeconds(timer, now) : 0;
   const timerTarget = timer ? resolveTarget(activeSession, timer) : undefined;
@@ -145,7 +142,7 @@ export function SessionPage() {
       activeSet.completedAt = completedAt;
       if (!activeData.autoRestTimer) return;
       const next = findNextSet(current, exerciseIndex, setIndex + 1);
-      if (next) current.restTimer = createRestTimer(next.exerciseIndex, next.setIndex, current.exercises[next.exerciseIndex].restSeconds, completedAt, current.exercises[next.exerciseIndex].id, next.set.id, activeSet.id);
+      if (next) current.restTimer = createRestTimer(next.exerciseIndex, next.setIndex, current.exercises[exerciseIndex].restSeconds, completedAt, current.exercises[next.exerciseIndex].id, next.set.id, activeSet.id);
       else current.restTimer = undefined;
     });
     if (!set.completed) setDraftInputs(current => {
@@ -173,16 +170,20 @@ export function SessionPage() {
     });
   }
 
-  async function onSaveDefaultRest() {
-    const seconds = Number(defaultRestInput);
-    if (!defaultRestInput.trim() || !Number.isInteger(seconds) || seconds < 0 || seconds > 600) { toast('休息时间需为 0–600 秒的整数'); return; }
+  async function onSaveRest(exerciseIndex: number) {
+    const exercise = activeSession.exercises[exerciseIndex];
+    if (!exercise) return;
+    const input = restDrafts[exercise.id] ?? String(exercise.restSeconds);
+    const seconds = Number(input);
+    if (!input.trim() || !Number.isInteger(seconds) || seconds < 0 || seconds > 600) { toast('休息时间需为 0–600 秒的整数'); return; }
     try {
       await mutate(current => {
         if (current.status !== 'in_progress') throw new Error('训练已结束');
-        for (const exercise of current.exercises) exercise.restSeconds = seconds;
+        const target = current.exercises[exerciseIndex];
+        if (target) target.restSeconds = seconds;
       });
-      setSessionRestDraft(undefined);
-      toast('本次训练默认休息已更新，当前倒计时保持不变');
+      setRestDrafts(current => { const next = { ...current }; delete next[exercise.id]; return next; });
+      toast(`${exercise.name} 休息已更新为 ${seconds} 秒，当前倒计时保持不变`);
     } catch (error) { toast(error instanceof Error ? error.message : '休息时间保存失败'); }
   }
 
@@ -194,7 +195,7 @@ export function SessionPage() {
   async function onSkipRest() { await mutate(current => { current.restTimer = undefined; }); }
 
   async function addTemporaryExercise(exercise: Exercise) {
-    const planned = { ...plannedExerciseFromDefinition(exercise, activeSession.exercises.length), sets: 1, restSeconds: uniformRest ? restValues[0] : exercise.restSeconds };
+    const planned = { ...plannedExerciseFromDefinition(exercise, activeSession.exercises.length), sets: 1, restSeconds: exercise.restSeconds };
     const updated = await addExerciseToWorkout(activeSession.id, planned);
     if (updated) {
       setData(current => current ? { ...current, session: updated } : current);
@@ -242,10 +243,9 @@ export function SessionPage() {
     <header className="session-toolbar"><button className="ghost-button" onClick={() => void onMinimize()}>‹ 返回主页</button><strong>FitFlow</strong><button className="end-button" onClick={() => void onFinish()}>结束训练</button></header>
     <h1 className="session-title">{activeSession.workoutDayName}</h1>
     <p className="session-summary"><span className="elapsed">{formatDuration((now - activeSession.startedAt) / 1000)}</span> · 已完成 {countCompletedSets(activeSession)}/{countSets(activeSession.exercises)} 组</p>
-    {!!restValues.length && <details className="session-rest-default"><summary>默认休息 · {uniformRest ? `${restValues[0]}秒` : '按动作设置'}<span aria-hidden="true">⌄</span></summary><form noValidate onSubmit={event => { event.preventDefault(); void onSaveDefaultRest(); }}><label className="field-label">本次训练休息（秒）<input className="text-input" type="number" inputMode="numeric" min="0" max="600" step="1" value={defaultRestInput} onChange={event => setSessionRestDraft(event.target.value)} /></label><button className="secondary-button" type="submit">应用本次训练</button></form><p className="muted small">用于所有动作的后续休息，当前倒计时保持不变。</p></details>}
     {timer && <RestNotificationOffer />}
+    {exerciseViews.map((exercise, index) => <ExercisePanel key={exercise.id} collapsed={collapsed[exercise.id] ?? index !== currentIndex} onToggle={() => setCollapsed(current => ({ ...current, [exercise.id]: !(current[exercise.id] ?? index !== currentIndex) }))} exercise={exercise} exerciseIndex={index} sessions={activeData.sessions} draftInputs={draftInputs} onInputChange={onInputChange} onAdjustSet={onAdjustSet} onSaveSets={onSaveSets} onCompleteSet={onCompleteSet} onAddSet={onAddSet} onDeleteSet={onDeleteSet} onSkipExercise={onSkipExercise} onDeleteExercise={index => void onDeleteExercise(index)} restValue={restDrafts[exercise.id] ?? String(exercise.restSeconds)} onRestChange={(exerciseId, value) => setRestDrafts(current => ({ ...current, [exerciseId]: value }))} onSaveRest={index => void onSaveRest(index)} />)}
     {!exerciseViews.length && <EmptyState title="本次训练还没有动作">从动作库临时添加一个动作。</EmptyState>}
-    {exerciseViews.map((exercise, index) => <ExercisePanel key={exercise.id} collapsed={collapsed[exercise.id] ?? index !== currentIndex} onToggle={() => setCollapsed(current => ({ ...current, [exercise.id]: !(current[exercise.id] ?? index !== currentIndex) }))} exercise={exercise} exerciseIndex={index} sessions={activeData.sessions} draftInputs={draftInputs} onInputChange={onInputChange} onAdjustSet={onAdjustSet} onSaveSets={onSaveSets} onCompleteSet={onCompleteSet} onAddSet={onAddSet} onDeleteSet={onDeleteSet} onSkipExercise={onSkipExercise} onDeleteExercise={index => void onDeleteExercise(index)} />)}
     <button className="add-set simple-add-exercise" aria-expanded={addExerciseOpen} onClick={() => setAddExerciseOpen(value => !value)}>{addExerciseOpen ? '收起动作库' : '＋ 添加动作'}</button>
     {addExerciseOpen && <div className="session-add-exercise"><ExercisePicker exercises={activeData.exercises} onAdd={exercise => void addTemporaryExercise(exercise)} /></div>}
     {timer && <aside className="rest-widget" aria-label="休息计时器">
@@ -260,7 +260,7 @@ export function SessionPage() {
   </div>;
 }
 
-function ExercisePanel({ collapsed, onToggle, exercise, exerciseIndex, sessions, draftInputs, onInputChange, onAdjustSet, onSaveSets, onCompleteSet, onAddSet, onDeleteSet, onSkipExercise, onDeleteExercise }: {
+function ExercisePanel({ collapsed, onToggle, exercise, exerciseIndex, sessions, draftInputs, onInputChange, onAdjustSet, onSaveSets, onCompleteSet, onAddSet, onDeleteSet, onSkipExercise, onDeleteExercise, restValue, onRestChange, onSaveRest }: {
   collapsed: boolean; onToggle: () => void;
   exercise: WorkoutSessionExercise; exerciseIndex: number; sessions: WorkoutSession[];
   draftInputs: Record<string, SetInput>;
@@ -272,6 +272,9 @@ function ExercisePanel({ collapsed, onToggle, exercise, exerciseIndex, sessions,
   onDeleteSet: (exerciseIndex: number, setIndex: number) => void;
   onSkipExercise: (exerciseIndex: number) => void;
   onDeleteExercise: (exerciseIndex: number) => void;
+  restValue: string;
+  onRestChange: (exerciseId: string, value: string) => void;
+  onSaveRest: (exerciseIndex: number) => void;
 }) {
   const previous = getPreviousPerformance(exercise.exerciseId, sessions.filter(item => !item.exercises.some(current => current.id === exercise.id)));
   const previousSets = previous?.sets.filter(set => set.completed) ?? [];
@@ -285,6 +288,7 @@ function ExercisePanel({ collapsed, onToggle, exercise, exerciseIndex, sessions,
     </div></details></div>
     <div className={`exercise-details${collapsed ? ' is-collapsed' : ''}`} inert={collapsed}><div>
       {!exercise.skipped && <>
+        <div className="exercise-rest-row"><label className="exercise-rest-field">动作休息（秒）<input className="text-input" type="number" inputMode="numeric" min="0" max="600" step="1" aria-label={`${exercise.name} 动作休息（秒）`} value={restValue} onChange={event => onRestChange(exercise.id, event.target.value)} /></label><button className="secondary-button" onClick={() => onSaveRest(exerciseIndex)}>保存休息</button></div>
         <table className="simple-sets"><thead><tr><th>组</th><th>重量 kg</th><th>次数</th><th>操作</th></tr></thead><tbody>
           {exercise.sets.map((set, setIndex) => <tr className={set.completed ? 'is-complete' : ''} key={set.id}><td>{setIndex + 1}</td><td><label><span className="sr-only">重量（公斤）</span><input className="set-input" type="text" inputMode="decimal" onPointerDown={event => { if (document.activeElement !== event.currentTarget) event.currentTarget.dataset.selectOnClick = "true"; }} onFocus={event => { setEditing({ setId: set.id, field: 'weight' }); event.currentTarget.select(); }} onClick={event => { if (event.currentTarget.dataset.selectOnClick) { const input = event.currentTarget; const value = input.value; requestAnimationFrame(() => { if (document.activeElement === input && input.value === value) input.setSelectionRange(0, value.length); delete input.dataset.selectOnClick; }); } }} onBlur={event => { if (!event.currentTarget.value.trim()) onInputChange(exerciseIndex, setIndex, "weight", "0"); }} value={draftInputs[set.id]?.weight ?? set.weight} onChange={event => onInputChange(exerciseIndex, setIndex, 'weight', event.target.value)} /></label></td><td><label><span className="sr-only">次数</span><input className="set-input reps-input" type="number" inputMode="numeric" onFocus={() => setEditing({ setId: set.id, field: 'reps' })} min="1" step="1" value={draftInputs[set.id]?.reps ?? set.reps} onChange={event => onInputChange(exerciseIndex, setIndex, 'reps', event.target.value)} /></label></td><td><div className="simple-set-actions"><button className={`set-done${set.completed ? ' done' : ''}`} aria-label={set.completed ? '撤销完成组' : '标记完成组'} onClick={() => onCompleteSet(exerciseIndex, setIndex)}>{set.completed ? '✓' : '○'}</button><button className="set-delete" aria-label={`删除第 ${setIndex + 1} 组`} onClick={() => onDeleteSet(exerciseIndex, setIndex)}><span className="trash-icon" aria-hidden="true" /></button></div></td></tr>)}
         </tbody></table>

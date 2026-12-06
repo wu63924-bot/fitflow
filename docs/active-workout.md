@@ -31,9 +31,9 @@ WebKit automation is not an actual iPhone Safari/PWA device test. Manually verif
 Pushing `main` triggers the existing GitHub Pages deployment workflow. This frontend change does not require a Phase 6B-3 cloud API upload. Existing installed PWAs may need to reopen after their service worker updates.
 
 
-## Session-wide rest duration
+## Per-action rest duration
 
-The training page offers a collapsed Default Rest entry, including when no rest timer is running. Apply a whole number from 0 to 600 seconds to update all exercises in the current session through the existing repository transaction. This affects subsequent rest timers, including newly added exercises when session durations are uniform. The current timer, completed sets, original plan and global settings remain unchanged. The duration survives minimization and reload through existing exercise `restSeconds` fields; no database schema change is needed.
+Every expanded exercise on the training page shows its own Rest (seconds) field with a Save Rest button, so each action keeps an independent duration. Saving validates a whole number from 0 to 600 and updates only that exercise through the existing repository transaction. The next rest timer uses the duration of the action whose set was just completed, including when the following set belongs to another action. The running timer, completed sets, the original plan, today's schedule and global settings remain unchanged. Durations survive minimization and reload through the existing exercise `restSeconds` fields, and a temporarily added action keeps its own definition duration. No database schema change is needed.
 
 
 ## Edit today's completed workout

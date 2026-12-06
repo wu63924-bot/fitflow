@@ -74,7 +74,7 @@ The Vite PWA plugin generates a standalone manifest and service worker. The work
 
 - Check the five tabs and page layout at 375, 390, 430, and 768 px, then at a desktop width. Confirm no horizontal scrolling and usable inputs with the keyboard open.
 - Create a plan; edit a day; add, reorder, configure, and remove movements; duplicate a plan; switch the active plan.
-- Start a workout; change weight and reps; complete a set; adjust or skip rest; switch exercises; add/delete a set; finish and open its report.
+- Start a workout; change weight and reps; set an action's rest duration, complete a set, and adjust or skip rest; switch exercises; add/delete a set; finish and open its report.
 - While a session is active, refresh the page or close/reopen the installed app. Continue the saved session and confirm both elapsed time and rest time recalibrate.
 - Finish a session and confirm the calendar, date details, sets, and volume show that record after reopening the browser.
 - In “日历”, select today, choose “安排今天 → 力量训练”, and save. Refresh, start it, complete a set, and confirm the rest timer starts. Finish and confirm the schedule and session both show completed.

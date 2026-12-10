@@ -2,6 +2,38 @@
 
 FitFlow is a Web/PWA app built with React, TypeScript, Vite, React Router, Dexie, and IndexedDB. It uses local browser storage and does not connect to a backend or AI service.
 
+## UI: liquid glass controls
+
+The interface is frosted throughout, in two layers that must not be confused:
+
+- **Real glass (WebGL)** — only the kit's own components: `GlassTabs`, `GlassButton`, `GlassButtonGroup`, `GlassLayer`, `GlassToaster`. These refract the page behind them and need a WebGL2 context; without it they fall back to their own CSS look.
+- **CSS frost** — `.card`, `.tab-bar`, and 14 button classes: `primary-button`, `secondary-button`, `ghost-button`, `danger-button`, `icon-button`, `back-button`, `month-arrow`, `history-delete`, `history-copy`, `schedule-option`, `exercise-add`, `exercise-add-set`, `exercise-delete`, `end-button`. A semi-transparent fill plus `backdrop-filter` gives the translucent, lit-from-within look at no JavaScript cost and with no markup change. It does not refract.
+
+  The frost answers the pointer in place of the shader: the four main classes lift 1px on hover with a darker cast shadow and a highlight that sweeps across the face (`::after`, so no markup changed), then push back down and scale to .974 on press over 60 ms. The smaller controls (`icon-button`, `back-button`, `month-arrow`, `history-delete`, `history-copy`, `exercise-add`, `exercise-delete`, `end-button`, `exercise-add-set`, `set-delete`) take the lift and press but no sweep — at 34–44px a sweep reads as a flicker. Every hover rule is guarded with `:not(:disabled)`, so a disabled button stays still.
+
+  All 120 `<button className=…>` call sites in the app are accounted for: **80 are frosted**, 28 keep a transparent background, and 12 are left alone. The two exclusions are deliberate. *Text buttons* (`text-button`, `section-action`, `meal-action`) are transparent by design — frosting them would turn a quiet text link into a pill and change the hierarchy rather than the finish. *Full-width row triggers* (`menu-item`, `history-record-open`, `food-pick`, `exercise-group-head`, `plan-exercise-summary`, `date-today-button`, `set-delete`, `body-summary`, `exercise-toggle`) are either row separators or layout containers with no surface of their own; frosting them produces raised bands instead of buttons, or stacks a second blur inside an already frosted card.
+
+Two colours were darkened to keep the frost readable: `--muted` (`#77847d` → `#64716a`, 3.85:1 → 5.04:1) and the idle tab label (`#8b9690` → `#5a665f`, 2.76:1 → 5.40:1). Both were below the 4.5:1 AA floor before this change; the frost would have made them worse.
+The background photograph is `public/app-background.jpg` (750×1334, 34 kB, generated), painted on `.app-shell` with `background-attachment: fixed` so it is painted once instead of on every scroll frame. `#e7f2ec` underneath is the first-paint stand-in. It is in `globPatterns` in `vite.config.ts`, so it is precached and survives offline. The card scrim is 86%: at the photo's darkest luminance a 78% card put `.muted` at 4.28:1, under the 4.5:1 AA floor; 86% brings it to 4.57:1. Re-check that number before swapping the photo for a darker one.
+Where the real glass is installed:
+
+| Component | Where | Note |
+| --- | --- | --- |
+| `GlassTabs` | history, workout, daily schedule sheet | segmented controls |
+| `GlassButton` | home hero buttons, plan save bar, mini-workout CTA | one glass CTA per screen |
+| `GlassButtonGroup` | in-session 上一动作 / 下一动作 bar | one body of glass; items are plain buttons |
+| `GlassLayer` | mini-workout floating card | the card itself is the host |
+| `GlassToaster` | every toast | behind the unchanged `useToast()` hook |
+
+`tailwind.css` carries the Tailwind v4 setup for those components:
+
+- Preflight is not imported, so `styles.css` keeps the browser defaults its rules rely on.
+- `styles.css` is imported into the `components` layer, and the layer order is declared up front, so utilities still outrank it.
+- `[data-glass-host]` gets `border-style: solid; border-width: 0`. Without Preflight, `<button>` keeps the browser's `outset` border, which the glass engine treats as unpaintable and then never draws.
+
+Do not edit files in `src/components/liquid-glass/`: customise through props, `className`, and the `--glass-tint` variable. `@ui-sdk/core` and `@ui-sdk/react` are pinned to `0.1.0-beta.13`, the version the components were published against.
+
+Without WebGL2 each component falls back to its own CSS look; no fallback of our own is added. The app-wide `prefers-reduced-motion` rule in `styles.css` only applies when a visitor asks for less motion, which is also when the kit freezes its springs.
 ## Run locally
 
 ```sh

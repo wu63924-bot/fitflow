@@ -348,7 +348,11 @@ img { display: block; max-width: 100%; }
 .calendar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 2px 0; color: var(--muted); font-size: 10px; }
 .calendar-legend-item { display: inline-flex; align-items: center; gap: 4px; }
 .record-list { padding: 0 15px; }
-.list-item { width: 100%; min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; border-top: 1px solid var(--line); padding: 9px 0; background: transparent; text-align: left; }
+.list-item { width: 100%; min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; border-top: 1px solid var(--line); padding: 9px 0; background: transparent; text-align: left; list-style: none; }
+/* These rows are divs, but a list marker still showed: `list-style-type` inherits from the
+ * document and mobile Safari draws `::marker` for `display: list-item` even inside a flex row.
+ * Removing the list styling here is what actually drops the dot on every browser. */
+.list-item::marker { content: none; }
 .list-item:first-child { border-top: 0; }
 .list-item > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .record-date { font-size: 13px; }
@@ -552,10 +556,16 @@ img { display: block; max-width: 100%; }
 .exercise-add { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(232, 243, 237, .8); color: var(--green-dark); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); font-size: 13px; font-weight: 650; }
 .exercise-group-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; }
 
-.history-record-with-copy { flex-wrap: wrap; }
-.history-record-with-copy .history-record-open { flex-basis: 100%; }
-.history-record-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
-.history-copy { min-height: 44px; border: 0; border-radius: 9px; padding: 0 12px; background: rgba(232, 243, 237, .8); color: var(--green-dark); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); font-size: 12px; font-weight: 650; }
+/* Past records carry two actions beside their summary. Wrapping them onto a second line doubled
+ * every row's height and pushed the buttons out of line with the date they belong to, so the row
+ * keeps one line and the actions shrink instead: `min-width: 0` lets the summary ellipsis rather
+ * than force the wrap, and the buttons drop their padding before anything else gives way. */
+.history-record-with-copy { flex-wrap: nowrap; align-items: center; }
+.history-record-with-copy .history-record-open { flex: 1 1 auto; }
+.history-record-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; margin-left: auto; }
+/* Same height as .history-delete so the two actions read as one row; a taller copy button was
+ * forcing the whole row to its height for a single action. */
+.history-copy { min-height: 38px; flex: 0 0 auto; whitespace: nowrap; border: 0; border-radius: 9px; padding: 0 10px; background: rgba(232, 243, 237, .8); color: var(--green-dark); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); font-size: 11px; font-weight: 650; }
 
 .recognition-controls { min-width: 0; margin: 0; padding: 0; border: 0; }
 .recognition-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

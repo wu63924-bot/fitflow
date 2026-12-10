@@ -7,6 +7,13 @@
  * `h-*`, `rounded-*` and `text-*` classes used by `components/liquid-glass/` resolve
  * to real declarations.
  *
+ * `source(none)` switches off Tailwind's automatic scan of the project. That scan
+ * treated `styles.css` as markup and turned class names it recognised into
+ * utilities — `.list-item` in the design system became `display: list-item`, which
+ * outranks the real `display: flex` and silently broke the history rows. Only the
+ * glass sources are scanned now, so the design system's class names can never be
+ * reinterpreted as utilities again.
+ *
  * `styles.css` is imported into the `components` layer instead of staying unlayered.
  * Layered CSS always loses to unlayered CSS, so leaving it unlayered would let rules
  * such as `button { color: inherit }` beat the glass components' own `text-*` classes.
@@ -16,8 +23,12 @@
 @layer theme, base, components, utilities;
 
 @import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "./src/styles.css" layer(components);
+
+/* The only files that use utility classes: the glass kit and the components built on
+ * it. Add a line here when a new file starts using utilities. */
+@source "./src/components/liquid-glass/**/*.{ts,tsx}";
 
 /* Skipping Preflight leaves `<button>` with the browser's `border-style: outset`
  * and a 2px border. The glass engine reads the host's border to decide whether it

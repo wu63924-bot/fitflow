@@ -1,4 +1,6 @@
 import { EditWorkoutRecordDialog } from '../components/EditWorkoutRecordDialog';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { dateKey } from '../utils/format';
@@ -91,10 +93,14 @@ export function HistoryPage() {
   const monthCount = monthSessions.length + completedCardio.length;
   return <div className="page">
     <PageHeader eyebrow="YOUR JOURNEY" title="日历" subtitle="点选日期安排今天或未来训练；过去完成的训练可复制到今天" />
-    <div className="switcher" role="tablist">
-      <button className={`switch-option${view === 'calendar' ? ' selected' : ''}`} onClick={() => setSearch({})}>日历</button>
-      <button className={`switch-option${view === 'trends' ? ' selected' : ''}`} onClick={() => setSearch({ view: 'trends' })}>趋势</button>
-    </div>
+    <GlassTabs
+      aria-label="日历视图"
+      size="md"
+      className="w-full"
+      value={view}
+      onValueChange={next => setSearch(next === 'trends' ? { view: 'trends' } : {})}
+      options={[{ value: 'calendar', label: '日历' }, { value: 'trends', label: '趋势' }]}
+    />
     {view === 'calendar' ? <>
       <section className="calendar-card card">
         <div className="calendar-heading"><button className="month-arrow" aria-label="上个月" onClick={() => setMonth(value => new Date(value.getFullYear(), value.getMonth() - 1, 1))}>‹</button><strong className="month-label">{month.getFullYear()}年{month.getMonth() + 1}月</strong><button className="month-arrow" aria-label="下个月" onClick={() => setMonth(value => new Date(value.getFullYear(), value.getMonth() + 1, 1))}>›</button></div>
@@ -104,7 +110,7 @@ export function HistoryPage() {
         </button>)}</div>
         <div className="calendar-legend"><span className="calendar-legend-item"><i className="calendar-mark mark-strength">力</i>计划力量</span><span className="calendar-legend-item"><i className="calendar-mark mark-cardio">有</i>计划有氧</span><span className="calendar-legend-item"><i className="calendar-mark mark-rest">休</i>休息</span><span className="calendar-legend-item"><i className="calendar-mark mark-strength-complete">✓</i>已完成</span></div>
       </section>
-      <button className="secondary-button full-button" onClick={() => { setCopySelection(copyableSessions[0]?.id ?? ''); setShowCopyPicker(true); }}>从历史复制到今天</button>
+        <GlassButton material="tinted" size="lg" className="secondary-button full-button bg-[#e8f3ed] text-[#0f5a3d]" onClick={() => { setCopySelection(copyableSessions[0]?.id ?? ''); setShowCopyPicker(true); }}>从历史复制到今天</GlassButton>
       <section className="section">
         <SectionTitle title="本月训练" action={`${monthCount} 次`} />
         {monthCount ? <div className="card record-list">
@@ -130,7 +136,7 @@ export function HistoryPage() {
           {copyableSessions.map(session => <option key={session.id} value={session.id}>{sessionDate(session)} · {session.workoutDayName} · {session.exercises.length} 个动作</option>)}
         </select></label>
         <p className="muted small">可选择其他月份的已完成力量训练，复制到今天后再开始训练。</p>
-        <button className="primary-button full-button" disabled={!copySelection} onClick={() => { setCopySource(copyableSessions.find(session => session.id === copySelection)); setShowCopyPicker(false); }}>复制选中训练</button>
+        <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={!copySelection} onClick={() => { setCopySource(copyableSessions.find(session => session.id === copySelection)); setShowCopyPicker(false); }}>复制选中训练</GlassButton>
       </> : <EmptyState title="还没有可复制的历史训练">完成一次力量训练后，可在之后的日期将它复制到今天。</EmptyState>}
     </Modal>}
     {copySource && <CopyWorkoutDialog session={copySource} onClose={() => { setCopySource(undefined); void refresh(); }} />}
@@ -193,11 +199,11 @@ export function DayDetailPage() {
       {data.schedule.type === 'strength' && data.schedule.workoutTemplate?.exercises.map((exercise, index) => <div className="scheduled-exercise-row" key={`${exercise.exerciseId}-${index}`}><strong>{index + 1}. {exercise.name}</strong><span>{exercise.sets.length} 组 · {exercise.sets.map(set => `${set.weight}×${set.reps}`).join(' / ')} · 休息 {exercise.restSeconds}s</span></div>)}
       {data.schedule.type === 'cardio' && data.schedule.cardioData?.note && <p className="schedule-cardio-note">{data.schedule.cardioData.note}</p>}
       <div className="daily-schedule-actions">
-        {data.schedule.type === 'strength' && data.schedule.status === 'planned' && isToday && <button className="primary-button" onClick={() => void startTodayWorkout()}>开始训练</button>}
-        {data.schedule.type === 'strength' && data.schedule.status === 'in_progress' && data.schedule.workoutSessionId && <button className="primary-button" onClick={() => navigate(`/workout/session/${data.schedule?.workoutSessionId}`)}>继续训练</button>}
-        {data.schedule.type === 'cardio' && data.schedule.status === 'planned' && isToday && <button className="primary-button" onClick={() => setSheetView('cardio-log')}>记录有氧完成</button>}
-        {data.schedule.status === 'planned' && !isPast && <button className="secondary-button" onClick={() => setSheetView('menu')}>编辑安排</button>}
-        {data.schedule.status === 'planned' && <button className="danger-button" onClick={() => void onDeleteSchedule()}>{isPast ? '删除未完成安排' : '删除安排'}</button>}
+        {data.schedule.type === 'strength' && data.schedule.status === 'planned' && isToday && <GlassButton material="tinted" size="lg" className="primary-button bg-[#22855d] text-white" onClick={() => void startTodayWorkout()}>开始训练</GlassButton>}
+        {data.schedule.type === 'strength' && data.schedule.status === 'in_progress' && data.schedule.workoutSessionId && <GlassButton material="tinted" size="lg" className="primary-button bg-[#22855d] text-white" onClick={() => navigate(`/workout/session/${data.schedule?.workoutSessionId}`)}>继续训练</GlassButton>}
+        {data.schedule.type === 'cardio' && data.schedule.status === 'planned' && isToday && <GlassButton material="tinted" size="lg" className="primary-button bg-[#22855d] text-white" onClick={() => setSheetView('cardio-log')}>记录有氧完成</GlassButton>}
+        {data.schedule.status === 'planned' && !isPast && <GlassButton material="tinted" size="lg" className="secondary-button bg-[#e8f3ed] text-[#0f5a3d]" onClick={() => setSheetView('menu')}>编辑安排</GlassButton>}
+        {data.schedule.status === 'planned' && <GlassButton material="tinted" size="lg" className="danger-button bg-[#fdf0f0] text-[#8f3535]" onClick={() => void onDeleteSchedule()}>{isPast ? '删除未完成安排' : '删除安排'}</GlassButton>}
       </div>
     </article>}
 
@@ -210,14 +216,14 @@ export function DayDetailPage() {
       </div>)}
       <div className="history-actions">
         {session.status === 'completed' && <button className="text-button" onClick={() => navigate(`/workout/report/${session.id}`)}>查看训练报告</button>}
-        {session.status === 'completed' && isToday && <button className="secondary-button" onClick={() => setEditingRecord(session)}>修改今日训练记录</button>}
-        {session.status === 'completed' && isPast && <button className="secondary-button" onClick={() => setCopySource(session)}>复制到今天</button>}
+        {session.status === 'completed' && isToday && <GlassButton material="tinted" size="md" className="secondary-button bg-[#e8f3ed] text-[#0f5a3d]" onClick={() => setEditingRecord(session)}>修改今日训练记录</GlassButton>}
+        {session.status === 'completed' && isPast && <GlassButton material="tinted" size="md" className="secondary-button bg-[#e8f3ed] text-[#0f5a3d]" onClick={() => setCopySource(session)}>复制到今天</GlassButton>}
         <button className="history-delete" onClick={() => void onDeleteSession(session)}>删除记录</button>
       </div>
     </article>)}
 
     {!data.schedule?.type && !hasWorkoutRecord && <EmptyState title={isToday ? '今天还没有安排' : isPast ? '当天还没有安排' : '这一天还没有安排'}>训练日程会保存在本机。</EmptyState>}
-    {canOpenMenu && <button className="primary-button full-button" onClick={() => setSheetView('menu')}>{data.schedule?.type ? '更改当天安排' : `＋ 安排${isToday ? '今天' : '这一天'}`}</button>}
+    {canOpenMenu && <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" onClick={() => setSheetView('menu')}>{data.schedule?.type ? '更改当天安排' : `＋ 安排${isToday ? '今天' : '这一天'}`}</GlassButton>}
     {(!isPast || !data.schedule?.type || data.schedule.status !== 'planned') && <button className="text-button full-button" onClick={() => setSheetView('note')}>{data.schedule?.note ? '编辑当天备注' : '添加当天备注'}</button>}
     {data.schedule?.note && <section className="card day-note-card"><strong>当天备注</strong><p>{data.schedule.note}</p></section>}
     <section className="section">

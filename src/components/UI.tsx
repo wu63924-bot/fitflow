@@ -1,20 +1,28 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { useCallback } from 'react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import type { FormEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
+import { GlassToaster, toast } from '@/components/liquid-glass/glass-toast';
 
-const ToastContext = createContext<(message: string) => void>(() => undefined);
+/** How long a message stays on screen, as before the glass toast replaced the plain one. */
+const TOAST_DURATION = 2400;
 
+/**
+ * Mounts the glass toast region once, near the root. `side`/`align`/`offset` keep the
+ * stack where the old plain toast stood: bottom centre, clear of the 64px tab bar.
+ */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [message, setMessage] = useState('');
-  const toast = useCallback((value: string) => {
-    setMessage(value);
-    window.setTimeout(() => setMessage(current => current === value ? '' : current), 2400);
-  }, []);
-  return <ToastContext.Provider value={toast}>{children}{message && <div className="toast" role="status">{message}</div>}</ToastContext.Provider>;
+  return <>
+    {children}
+    <GlassToaster side="bottom" align="center" offset={96} title="通知" labels={{ less: '收起', clear: '全部清除' }} />
+  </>;
 }
 
+/** Shows a message. Same call shape as before, so pages keep `toast('…')`. */
 export function useToast() {
-  return useContext(ToastContext);
+  return useCallback((message: string) => {
+    toast(message, { duration: TOAST_DURATION });
+  }, []);
 }
 
 export function PageHeader({ eyebrow, title, subtitle }: { eyebrow?: string; title: string; subtitle?: string }) {
@@ -59,7 +67,7 @@ export function Modal({ title, onClose, children, onSubmit, submitLabel = '保�
   </>;
   return <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     {onSubmit
-      ? <form className="modal-sheet" onSubmit={onSubmit}>{content}<button className="primary-button modal-submit">{submitLabel}</button></form>
+      ? <form className="modal-sheet" onSubmit={onSubmit}>{content}<GlassButton material="tinted" size="lg" type="submit" className="primary-button modal-submit bg-[#22855d] text-white">{submitLabel}</GlassButton></form>
       : <section className="modal-sheet">{content}</section>}
   </div>;
 }

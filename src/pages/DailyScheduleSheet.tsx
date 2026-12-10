@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import type { FormEvent } from 'react';
 import { ExercisePicker } from '../components/ExercisePicker';
 import { getTodayWorkoutDay } from '../utils/workout';
@@ -174,10 +175,14 @@ export function DailyScheduleSheet({ date, schedule, plans, exercises, allowTrai
     const selectedPlan = plans.find(plan => plan.id === planId);
     const trainingDays = selectedPlan?.days.filter(day => !day.isRestDay) ?? [];
     return <Modal title="安排力量训练" onClose={onClose} onSubmit={event => void saveStrength(event)} submitLabel={busy ? '保存中…' : '保存安排'}>
-      <div className="schedule-mode switcher">
-        <button type="button" className={`switch-option${strengthMode === 'plan' ? ' selected' : ''}`} onClick={() => setStrengthMode('plan')}>选择训练计划</button>
-        <button type="button" className={`switch-option${strengthMode === 'custom' ? ' selected' : ''}`} onClick={() => setStrengthMode('custom')}>自定义本次</button>
-      </div>
+      <GlassTabs
+        aria-label="训练安排方式"
+        size="md"
+        className="schedule-mode w-full"
+        value={strengthMode}
+        onValueChange={setStrengthMode}
+        options={[{ value: 'plan', label: '选择训练计划' }, { value: 'custom', label: '自定义本次' }]}
+      />
       {strengthMode === 'plan' ? <>
         <label className="field-label">训练计划<select className="text-input" value={planId} onChange={event => { const nextPlan = plans.find(plan => plan.id === event.target.value); setPlanId(event.target.value); setDayId(nextPlan?.days.find(day => !day.isRestDay)?.id ?? ''); }}>
           <option value="">请选择计划</option>{plans.map(plan => <option key={plan.id} value={plan.id}>{plan.name}</option>)}

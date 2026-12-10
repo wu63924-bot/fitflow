@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { saveExercise } from '../repositories/exerciseRepository';
 import { useToast } from './UI';
 import type { Exercise, ExerciseCategory } from '../types';
@@ -78,7 +79,7 @@ export function ExercisePicker({ exercises, onAdd }: { exercises: Exercise[]; on
     {showCustom && <div className="custom-exercise-form">
       <input className="text-input" aria-label="自定义动作名称" placeholder="动作名称" maxLength={60} value={customName} onChange={event => setCustomName(event.target.value)} />
       <select className="text-input" aria-label="自定义动作模块" value={customCategory} onChange={event => setCustomCategory(event.target.value as ExerciseCategory)}>{categories.map(value => <option key={value}>{value}</option>)}</select>
-      <button className="secondary-button" type="button" disabled={busy} onClick={() => void createCustom()}>{busy ? '保存中…' : '创建并添加'}</button>
+      <GlassButton material="tinted" size="md" className="secondary-button bg-[#e8f3ed] text-[#0f5a3d]" disabled={busy} onClick={() => void createCustom()}>{busy ? '保存中…' : '创建并添加'}</GlassButton>
     </div>}
   </div>;
 }

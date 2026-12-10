@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import type { ChangeEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { mockUser } from '../data/mock';
@@ -81,7 +82,7 @@ export function BodyDataPage() {
       <label className="field-label">体重（kg）<input className="text-input" type="number" inputMode="decimal" step="0.1" min="1" value={weightInput} onChange={event => setWeight(event.target.value)} /></label>
       <label className="field-label">身高（cm）<input className="text-input" type="number" inputMode="decimal" step="0.1" min="1" value={heightInput} onChange={event => setHeight(event.target.value)} /></label>
       <div className="bmi-card"><span>BMI</span><strong>{bmi?.toFixed(1) ?? '—'}</strong><small>{bmi === undefined ? '填写体重和身高后计算' : bmi < 18.5 ? '偏轻' : bmi < 24 ? '健康范围' : bmi < 28 ? '偏重' : '肥胖'}</small></div>
-      <button className="primary-button full-button" onClick={() => void save()}>保存今日数据</button>
+        <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" onClick={() => void save()}>保存今日数据</GlassButton>
     </section>
     <section className="section">
       <SectionTitle title="历史记录" />
@@ -152,7 +153,7 @@ export function SettingsPage() {
       <SectionTitle title="每日营养目标" />
       <div className="card target-form">
         {([['calories', '热量', 'kcal'], ['protein', '蛋白质', 'g'], ['carbs', '碳水', 'g'], ['fat', '脂肪', 'g']] as const).map(([key, label, unit]) => <label className="target-input-row" key={key}><span>{label}</span><input className="text-input" type="number" inputMode="decimal" min="0" step="any" value={currentTarget[key]} onChange={event => setTargetDraft(current => ({ ...current, [key]: event.target.value }))} /><span>{unit}</span></label>)}
-        <button className="secondary-button full-button" onClick={() => void saveTarget()}>保存每日营养目标</button>
+        <GlassButton material="tinted" size="lg" className="secondary-button full-button bg-[#e8f3ed] text-[#0f5a3d]" onClick={() => void saveTarget()}>保存每日营养目标</GlassButton>
       </div>
     </section>
   </div>;
@@ -223,20 +224,20 @@ export function DataManagementPage() {
     <BackHeader title="数据管理" subtitle="备份存放在你选择的位置" />
     <section className="card data-management-card">
       <div className="data-icon">⇩</div><h2>导出全部数据</h2><p>导出版本 3 JSON，包含训练、日历、饮食记录及快照、食物资料、收藏、最近记录、身体记录、营养目标和设置。</p>
-      <button className="primary-button full-button" disabled={busy} onClick={() => void exportData()}>{busy ? '处理中…' : '导出全部数据'}</button>
+        <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={busy} onClick={() => void exportData()}>{busy ? '处理中…' : '导出全部数据'}</GlassButton>
     </section>
     <section className="section card data-management-card">
       <div className="data-icon import-icon">⇧</div><h2>导入备份</h2><p>先验证版本与内容，再显示恢复数量；确认后以备份替换当前本地数据。</p>
       <label className="secondary-button file-picker">选择 FitFlow JSON 文件<input type="file" accept="application/json,.json" onChange={event => void onChooseBackup(event)} /></label>
-      {backup && <div className="backup-preview"><strong>{fileName || 'FitFlow 备份'}</strong><span>备份版本 {backup.sourceVersion ?? backup.version} · 导出于 {backup.exportedAt || '未知时间'}</span><span>{backupCounts(backup).plans} 个计划 · {backupCounts(backup).sessions} 次训练 · {backupCounts(backup).schedules} 个日历安排</span><span>{backupCounts(backup).meals} 条饮食 · {backupCounts(backup).foods} 种食物 · {backupCounts(backup).favorites} 个常吃</span><span>{backupCounts(backup).bodyRecords} 条身体记录</span><button className="primary-button full-button" disabled={busy} onClick={() => setConfirmImport(true)}>继续恢复数据</button></div>}
+      {backup && <div className="backup-preview"><strong>{fileName || 'FitFlow 备份'}</strong><span>备份版本 {backup.sourceVersion ?? backup.version} · 导出于 {backup.exportedAt || '未知时间'}</span><span>{backupCounts(backup).plans} 个计划 · {backupCounts(backup).sessions} 次训练 · {backupCounts(backup).schedules} 个日历安排</span><span>{backupCounts(backup).meals} 条饮食 · {backupCounts(backup).foods} 种食物 · {backupCounts(backup).favorites} 个常吃</span><span>{backupCounts(backup).bodyRecords} 条身体记录</span><GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={busy} onClick={() => setConfirmImport(true)}>继续恢复数据</GlassButton></div>}
     </section>
     {backup && confirmImport && <Modal title="确认恢复备份" onClose={() => setConfirmImport(false)}>
       <p className="muted">将恢复 {backupCounts(backup).plans} 个训练计划、{backupCounts(backup).sessions} 次训练、{backupCounts(backup).schedules} 个日历安排、{backupCounts(backup).meals} 条饮食、{backupCounts(backup).foods} 种食物、{backupCounts(backup).favorites} 个常吃和 {backupCounts(backup).bodyRecords} 条身体记录。恢复后，当前本地数据会被备份内容替换。</p>
-      <button className="primary-button full-button" disabled={busy} onClick={() => void importData()}>{busy ? '恢复中…' : '替换本地数据并恢复'}</button>
-      <button className="secondary-button full-button" disabled={busy} onClick={() => setConfirmImport(false)}>返回</button>
+      <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={busy} onClick={() => void importData()}>{busy ? '恢复中…' : '替换本地数据并恢复'}</GlassButton>
+      <GlassButton material="tinted" size="lg" className="secondary-button full-button bg-[#e8f3ed] text-[#0f5a3d]" disabled={busy} onClick={() => setConfirmImport(false)}>返回</GlassButton>
     </Modal>}
     <section className="section card clear-data-card">
-      <h2>清理本机数据</h2><p>清除本机记录并重新初始化训练示例与食物库；不会自动生成饮食记录。请先导出备份。</p><button className="danger-button" disabled={busy} onClick={() => void clearData()}>清理本机数据</button>
+      <h2>清理本机数据</h2><p>清除本机记录并重新初始化训练示例与食物库；不会自动生成饮食记录。请先导出备份。</p><GlassButton material="tinted" size="md" className="danger-button bg-[#fdf0f0] text-[#8f3535]" disabled={busy} onClick={() => void clearData()}>清理本机数据</GlassButton>
     </section>
     <p className="muted small backup-note">备份文件只保存在你的设备或所选目录中；FitFlow 不会上传数据。</p>
   </div>;

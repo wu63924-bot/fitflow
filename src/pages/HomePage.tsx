@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { EditWorkoutRecordDialog } from '../components/EditWorkoutRecordDialog';
 import type { WorkoutSession } from '../types';
 import { useNavigate } from 'react-router';
@@ -88,8 +89,18 @@ export function HomePage() {
                 : schedule?.type === 'rest' ? '今天按安排休息，训练计划不会改变'
                   : data.latest ? `训练 ${data.duration} min · ${data.completedSets} 组已完成` : '前往日历安排力量、有氧或休息'}
       </p>
-      <button className="primary-button hero-button" onClick={() => void onStartWorkout()}>{workoutButton}</button>
-      {data.latest && !data.inProgress && <button className="secondary-button full-button home-edit-record" onClick={() => setEditingRecord(data.latest)}>修改今日训练记录</button>}
+      <GlassButton
+        material="tinted"
+        size="lg"
+        className="hero-button"
+        onClick={() => void onStartWorkout()}
+      >{workoutButton}</GlassButton>
+      {data.latest && !data.inProgress && <GlassButton
+        material="tinted"
+        size="lg"
+        className="home-edit-record w-full"
+        onClick={() => setEditingRecord(data.latest)}
+      >修改今日训练记录</GlassButton>}
     </section>
 
     <section className="section">

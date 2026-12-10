@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { moveItem, plannedExerciseFromDefinition } from '../utils/workout';
 import { useAsyncData } from '../hooks/useAsyncData';
@@ -131,16 +132,16 @@ export function PlanEditorPage() {
               <label>参考重量 kg<input type="number" min="0" step="0.5" inputMode="decimal" value={parameterInputs[item.id]?.referenceWeight ?? String(item.referenceWeight ?? 0)} onChange={event => setParameterInput(item.id, 'referenceWeight', event.target.value)} /></label>
               <label>休息秒数<input type="number" min="0" max="600" step="1" inputMode="numeric" value={parameterInputs[item.id]?.restSeconds ?? String(item.restSeconds)} onChange={event => setParameterInput(item.id, 'restSeconds', event.target.value)} /></label>
             </div>
-            <div className="plan-exercise-actions"><button className="ghost-button" aria-label="上移" disabled={index === 0} onClick={() => reorderExercise(selectedDay, index, -1)}>↑ 上移</button><button className="ghost-button" aria-label="下移" disabled={index === selectedDay.exercises.length - 1} onClick={() => reorderExercise(selectedDay, index, 1)}>↓ 下移</button><button className="ghost-button danger-icon" aria-label="删除动作" onClick={() => updateDay(selectedDay.id, { exercises: selectedDay.exercises.filter(exerciseItem => exerciseItem.id !== item.id).map((exerciseItem, order) => ({ ...exerciseItem, order })) })}>删除</button></div>
+            <div className="plan-exercise-actions"><GlassButton material="tinted" size="sm" className="ghost-button bg-[#eef2f0] text-[#2c3831]" aria-label="上移" disabled={index === 0} onClick={() => reorderExercise(selectedDay, index, -1)}>↑ 上移</GlassButton><GlassButton material="tinted" size="sm" className="ghost-button bg-[#eef2f0] text-[#2c3831]" aria-label="下移" disabled={index === selectedDay.exercises.length - 1} onClick={() => reorderExercise(selectedDay, index, 1)}>↓ 下移</GlassButton><GlassButton material="tinted" size="sm" className="ghost-button bg-[#fdf0f0] text-[#8f3535]" aria-label="删除动作" onClick={() => updateDay(selectedDay.id, { exercises: selectedDay.exercises.filter(exerciseItem => exerciseItem.id !== item.id).map((exerciseItem, order) => ({ ...exerciseItem, order })) })}>删除</GlassButton></div>
             </>}
           </div>;
         })}
-        <button className="secondary-button full-button plan-add-exercise" aria-expanded={pickerOpen} onClick={() => setPickerOpen(value => !value)}>{pickerOpen ? '收起动作库' : '＋ 添加动作'}</button>
+        <GlassButton material="tinted" size="lg" className="secondary-button full-button plan-add-exercise bg-[#e8f3ed] text-[#0f5a3d]" aria-expanded={pickerOpen} onClick={() => setPickerOpen(value => !value)}>{pickerOpen ? '收起动作库' : '＋ 添加动作'}</GlassButton>
         {pickerOpen && <div className="plan-exercise-picker"><ExercisePicker exercises={exerciseOptions} onAdd={addExercise} /></div>}
         </>}
       </section>
       <details className="plan-more-settings card" key={selectedDay.id}><summary>更多设置<span aria-hidden="true">⌄</span></summary><label className="field-label">目标肌群<input className="text-input" value={selectedDay.targetMuscles} onChange={event => updateDay(selectedDay.id, { targetMuscles: event.target.value })} maxLength={48} /></label></details>
     </>}
-    <div className="plan-save-bar"><button className="primary-button full-button" onClick={() => void onSave()}>保存训练计划</button></div>
+    <div className="plan-save-bar"><GlassButton material="tinted" size="lg" className="plan-save-cta w-full" onClick={() => void onSave()}>保存训练计划</GlassButton></div>
   </div>;
 }

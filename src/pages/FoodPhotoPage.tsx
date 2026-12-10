@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import type { ChangeEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { BackHeader, EmptyState, useToast } from '../components/UI';
@@ -145,7 +146,7 @@ export function FoodPhotoPage() {
     {image && <section className="photo-preview card"><img src={image.url} alt="所选食物照片" /></section>}
     {state === 'analyzing' && <div className="loading-state" role="status"><span className="spinner" />正在识别食物…</div>}
     {!!error && <div className="card error-state" role="alert">{error}</div>}
-    {image && !hasResult && <button className="primary-button full-button" disabled={busy} onClick={() => void analyze()}>{state === 'analyzing' ? '正在识别食物…' : '开始识别'}</button>}
+    {image && !hasResult && <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={busy} onClick={() => void analyze()}>{state === 'analyzing' ? '正在识别食物…' : '开始识别'}</GlassButton>}
     {hasResult && <>
       <section className="card recognition-summary" aria-label="本餐营养"><h2>本餐营养 · AI估算</h2><strong>{Math.round(total.calories)} kcal</strong><p>蛋白质 {macro(total.protein)}g · 碳水 {macro(total.carbs)}g · 脂肪 {macro(total.fat)}g</p><small className="muted">无效项目暂不计入汇总，保存时校验。</small></section>
       <fieldset className="recognition-controls" disabled={busy}>
@@ -172,7 +173,7 @@ export function FoodPhotoPage() {
         {!results.length && <EmptyState title="还没有食物">请重新识别或使用手动添加。</EmptyState>}
 
       </fieldset>
-      <button className="primary-button full-button" disabled={busy || !results.length} onClick={() => void save()}>{saving ? '保存中…' : '确认并记录'}</button>
+      <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={busy || !results.length} onClick={() => void save()}>{saving ? '保存中…' : '确认并记录'}</GlassButton>
     </>}
     {image && <button className="text-button full-button" disabled={saving} onClick={reset}>清除照片与结果</button>}
     <button className="text-button full-button" disabled={saving || state === 'analyzing'} onClick={() => navigate(`/nutrition/add/${meal}?date=${date}`)}>改为手动添加</button>

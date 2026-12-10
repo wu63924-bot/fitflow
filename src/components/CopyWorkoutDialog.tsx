@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { useNavigate } from 'react-router';
 import { Modal, useToast } from './UI';
 import { dateKey } from '../utils/format';
@@ -44,13 +45,13 @@ export function CopyWorkoutDialog({ session, onClose }: { session: WorkoutSessio
   return <Modal title={copied ? '已复制到今天' : '复制训练到今天'} onClose={() => { if (!busy) onClose(); }}>
     {copied ? <>
       <p className="muted">训练动作与参数已保存为今天的待训练安排。开始后才创建新记录，所有组均未完成。</p>
-      <button className="primary-button full-button" disabled={busy} onClick={() => void startWorkout()}>{busy ? '处理中…' : '开始今天的训练'}</button>
-      <button className="secondary-button full-button" disabled={busy} onClick={onClose}>稍后训练</button>
+      <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={busy} onClick={() => void startWorkout()}>{busy ? '处理中…' : '开始今天的训练'}</GlassButton>
+      <GlassButton material="tinted" size="lg" className="secondary-button full-button bg-[#e8f3ed] text-[#0f5a3d]" disabled={busy} onClick={onClose}>稍后训练</GlassButton>
     </> : <>
       <p><strong>{sourceDate} · {session.workoutDayName}</strong></p>
       <p className="muted">复制 {session.exercises.length} 个动作、{setCount} 组及其重量、次数和休息时间到 {dateKey(new Date())}。来源记录会保留。</p>
-      <button className="primary-button full-button" disabled={busy} onClick={() => void copyToToday()}>{busy ? '复制中…' : '确认复制到今天'}</button>
-      <button className="secondary-button full-button" disabled={busy} onClick={onClose}>取消</button>
+      <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={busy} onClick={() => void copyToToday()}>{busy ? '复制中…' : '确认复制到今天'}</GlassButton>
+      <GlassButton material="tinted" size="lg" className="secondary-button full-button bg-[#e8f3ed] text-[#0f5a3d]" disabled={busy} onClick={onClose}>取消</GlassButton>
     </>}
   </Modal>;
 }

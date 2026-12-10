@@ -7,6 +7,8 @@ import { notificationPermission, notifyRestFinished, requestRestNotification } f
 import { remainingSeconds } from '../utils/timer';
 import { formatClock, formatDuration } from '../utils/format';
 import { useToast } from './UI';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
+import { GlassLayer } from '@/components/liquid-glass/glass-layer';
 import type { WorkoutSession } from '../types';
 
 export function ActiveWorkout({ inSession }: { inSession: boolean }) {
@@ -45,9 +47,10 @@ export function ActiveWorkout({ inSession }: { inSession: boolean }) {
   if (!session) return null;
   const remaining = session.restTimer ? remainingSeconds(session.restTimer, now) : 0;
   return <>
-    {!inSession && <aside className="mini-workout card" aria-label="进行中的训练">
-      <div><span className="eyebrow">训练中 · {formatDuration((now - session.startedAt) / 1000)}</span><strong>{session.workoutDayName}</strong>{session.restTimer && <span className="small">{remaining ? `休息 ${formatClock(remaining)}` : '休息结束'}</span>}</div>
-      <Link className="primary-button" to={`/workout/session/${session.id}`}>返回训练</Link>
+    {!inSession && <aside className="mini-workout-glass" aria-label="进行中的训练">
+      <GlassLayer material="clear" tint={0.72} blur={3} swell={false} />
+      <div className="mini-workout-body"><span className="eyebrow">训练中 · {formatDuration((now - session.startedAt) / 1000)}</span><strong>{session.workoutDayName}</strong>{session.restTimer && <span className="small">{remaining ? `休息 ${formatClock(remaining)}` : '休息结束'}</span>}</div>
+      <GlassButton asChild material="tinted" size="md" className="mini-workout-cta"><Link to={`/workout/session/${session.id}`}>返回训练</Link></GlassButton>
     </aside>}
   </>;
 }
@@ -64,7 +67,7 @@ export function RestNotificationOffer() {
   if (permission !== 'default' || dismissed) return null;
   return <aside className="rest-notification-offer card" aria-label="休息通知">
       <span className="small">开启休息结束通知？后台提醒受浏览器限制。</span>
-      <button className="secondary-button" onClick={() => { dismiss(); void requestRestNotification().then(setPermission); }}>开启通知</button>
-      <button className="ghost-button" onClick={() => dismiss()}>暂不开启</button>
+      <GlassButton material="tinted" size="md" className="secondary-button bg-[#e8f3ed] text-[#0f5a3d]" onClick={() => { dismiss(); void requestRestNotification().then(setPermission); }}>开启通知</GlassButton>
+      <GlassButton material="tinted" size="md" className="ghost-button bg-[#eef2f0] text-[#2c3831]" onClick={() => dismiss()}>暂不开启</GlassButton>
     </aside>;
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { Modal, useToast } from './UI';
 import { updateTodayWorkoutRecord } from '../services/workoutRecordService';
 import type { WorkoutSession } from '../types';
@@ -38,7 +39,7 @@ export function EditWorkoutRecordDialog({ session, onClose, onSaved }: { session
           <input type="checkbox" aria-label={`${exercise.name}第 ${index + 1} 组完成`} disabled={busy} checked={inputs[set.id].completed} onChange={event => update(set.id, { completed: event.target.checked })} />
         </div>)}
       </section>)}
-      <div className="record-editor-actions"><button className="secondary-button" disabled={busy} onClick={onClose}>取消</button><button className="primary-button" disabled={busy} onClick={() => void save()}>{busy ? '保存中…' : '保存修改'}</button></div>
+      <div className="record-editor-actions"><GlassButton material="tinted" size="md" className="secondary-button bg-[#e8f3ed] text-[#0f5a3d]" disabled={busy} onClick={onClose}>取消</GlassButton><GlassButton material="tinted" size="md" className="primary-button bg-[#22855d] text-white" disabled={busy} onClick={() => void save()}>{busy ? '保存中…' : '保存修改'}</GlassButton></div>
     </div>
   </Modal>;
 }

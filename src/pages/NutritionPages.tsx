@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { GlassButton } from '@/components/liquid-glass/glass-button';
 import type { FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { BackHeader, EmptyState, ErrorState, SectionTitle, useToast } from '../components/UI';
@@ -112,8 +113,8 @@ export function DietPage() {
       <div className="diet-macros">{([['protein', '蛋白质'], ['carbs', '碳水'], ['fat', '脂肪']] as const).map(([key, label]) => <div key={key}><span>{label}</span><strong>{formatMacro(data.nutrition[key])}<small> / {data.target[key]}g</small></strong></div>)}</div>
     </section>
     <div className="diet-add-actions">
-      <button className="primary-button" disabled={future} onClick={() => openFood('snack')}>手动添加</button>
-      <button className="secondary-button" disabled={future} onClick={() => navigate(`/nutrition/photo/snack?date=${date}`)}>AI 拍照识别</button>
+        <GlassButton material="tinted" size="lg" className="primary-button bg-[#22855d] text-white" disabled={future} onClick={() => openFood('snack')}>手动添加</GlassButton>
+        <GlassButton material="tinted" size="lg" className="secondary-button bg-[#e8f3ed] text-[#0f5a3d]" disabled={future} onClick={() => navigate(`/nutrition/photo/snack?date=${date}`)}>AI 拍照识别</GlassButton>
     </div>
     {future && <div className="card nutrition-readonly-note">未来日期仅供查看，不能记录已吃食物。</div>}
     <section className="section">
@@ -174,7 +175,7 @@ function FoodItemRow({ item, date, type, onRemove, onChanged, toast, disabled }:
     <span className="muted small">{Math.round(nutrition.calories)} kcal</span>
     <button className="text-button" aria-label={`编辑${item.foodNameSnapshot}`} aria-expanded={editing} disabled={disabled || busy} onClick={() => { setAmount(String(item.amount)); setEditing(value => !value); }}>{editing ? '收起' : '编辑'}</button>
     {editing && <div className="diet-item-editor">
-      <div className="meal-amount-editor"><label>份量（{item.unit}）<input className="text-input" type="number" min="0.1" max="10000" step="any" inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></label><button className="secondary-button" disabled={busy} onClick={() => void saveAmount()}>保存</button></div>
+      <div className="meal-amount-editor"><label>份量（{item.unit}）<input className="text-input" type="number" min="0.1" max="10000" step="any" inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} /></label><GlassButton material="tinted" size="md" className="secondary-button bg-[#e8f3ed] text-[#0f5a3d]" disabled={busy} onClick={() => void saveAmount()}>保存</GlassButton></div>
       <div className="diet-item-tools"><label>餐次<select className="text-input" aria-label={`更换${item.foodNameSnapshot}餐次`} disabled={busy} value={type} onChange={event => void moveTo(event.target.value as MealType)}>{mealOrder.map(mealTypeValue => <option key={mealTypeValue} value={mealTypeValue}>{mealTitles[mealTypeValue]}</option>)}</select></label><button className="text-button danger-text" aria-label={`删除${item.foodNameSnapshot}`} disabled={busy} onClick={onRemove}>删除食物</button></div>
     </div>}
   </div>;
@@ -261,7 +262,7 @@ export function AddMealPage() {
       <label className="field-label">食用份量（{selectedFood.servingUnit}）<input className="text-input" type="number" inputMode="decimal" step="any" min="0.1" max="10000" value={amount} onChange={event => setAmount(event.target.value)} /></label>
       {selectedFood.servingUnit === '个' && <p className="muted small">约 {selectedFood.gramsPerUnit}g / 个，实际重量会有差异。</p>}
       {preview && <div className="food-preview-nutrients"><span>{Math.round(preview.calories)} kcal</span><span>蛋白质 {formatMacro(preview.protein)}g</span><span>碳水 {formatMacro(preview.carbs)}g</span><span>脂肪 {formatMacro(preview.fat)}g</span></div>}
-      <button className="primary-button full-button" disabled={busy || future} onClick={() => void onAdd()}>{busy ? '保存中…' : `添加到${mealTitles[type]}`}</button>
+        <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={busy || future} onClick={() => void onAdd()}>{busy ? '保存中…' : `添加到${mealTitles[type]}`}</GlassButton>
     </section>}
       </div>)}
       </div>
@@ -310,7 +311,7 @@ function FoodEditor({ initial, onCancel, onSaved }: { initial: Food | null; onCa
       {unit === '个' && <label className="field-label">每个约重（g）<input className="text-input" type="number" min="0.1" max="10000" step="any" value={gramsPerUnit} onChange={event => setGramsPerUnit(event.target.value)} /></label>}
       <div className="muted small food-editor-note">营养值按每 100{nutritionUnit} 估算，可参考包装标签修改。</div>
       <div className="food-editor-grid">{([['calories', '热量 kcal'], ['protein', '蛋白质 g'], ['carbs', '碳水 g'], ['fat', '脂肪 g']] as const).map(([key, label]) => <label className="field-label" key={key}>{label}<input className="text-input" type="number" min="0" max="10000" step="any" value={nutrients[key]} onChange={event => setNutrients(value => ({ ...value, [key]: event.target.value }))} required /></label>)}</div>
-      <button className="primary-button full-button" disabled={busy}>{busy ? '保存中…' : '保存食物'}</button>
+        <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" disabled={busy}>{busy ? '保存中…' : '保存食物'}</GlassButton>
     </form>
   </div>;
 }

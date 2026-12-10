@@ -7,7 +7,9 @@
   --green: #197a55;
   --green-dark: #126746;
   --green-pale: #e8f3ed;
-  --muted: #77847d;
+  /* Darkened from #77847d: at 11–12px on the frosted cards this was 3.85:1, under the 4.5:1
+   * AA floor, and letting the background image show through would only lower it further. */
+  --muted: #64716a;
   --line: #edf0ee;
   --page-bg: #f6f8f7;
   --card: #fff;
@@ -28,14 +30,21 @@ input, select { color: #17231e; }
 img { display: block; max-width: 100%; }
 #root { min-height: 100vh; }
 
-.app-shell { position: relative; width: min(100%, 560px); min-height: 100vh; min-height: 100dvh; margin: 0 auto; overflow: clip; background: var(--page-bg); box-shadow: 0 0 38px rgba(22, 50, 34, .08); }
+/* The page's backing image: glass needs something behind it to bend. `fixed` keeps it still so it
+ * is painted once instead of on every scroll frame; the gradient underneath is the first-paint
+ * stand-in and the fallback if the image never loads. */
+.app-shell { position: relative; width: min(100%, 560px); min-height: 100vh; min-height: 100dvh; margin: 0 auto; overflow: clip; background: #e7f2ec url('/app-background.jpg') center top / cover no-repeat fixed; box-shadow: 0 0 38px rgba(22, 50, 34, .08); }
 .app-main { min-height: 100vh; min-height: 100dvh; }
 .page { min-height: 100vh; min-height: 100dvh; padding: max(22px, env(safe-area-inset-top)) 22px calc(116px + env(safe-area-inset-bottom)); }
 .page-header { margin: 6px 0 24px; }
 .eyebrow { color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
 .page-title { margin: 6px 0 0; font-size: 28px; line-height: 1.22; font-weight: 720; letter-spacing: -.04em; }
 .page-subtitle { margin: 7px 0 0; color: var(--muted); font-size: 14px; }
-.card { min-width: 0; margin-top: 14px; padding: 20px; border-radius: 19px; background: var(--card); box-shadow: var(--shadow); }
+/* Cards are frosted, not clear: the image shows through just enough to read as depth.
+ * The scrim is 86%, not 78%: the photograph's darkest area has a relative luminance of 0.372,
+ * and over it a 78% card put `.muted` at 4.28:1 — under the 4.5:1 AA floor. At 86% it is 4.55:1
+ * while the image still reads. Re-check this number if the background photo is ever replaced. */
+.card { min-width: 0; margin-top: 14px; padding: 20px; border-radius: 19px; background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: blur(14px) saturate(1.1); backdrop-filter: blur(14px) saturate(1.1); box-shadow: 0 6px 24px rgba(16, 44, 30, .1), inset 0 1px 0 rgba(255, 255, 255, .6); }
 .section { margin-top: 25px; }
 .section-head, .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .section-title { margin: 0; font-size: 17px; font-weight: 680; }
@@ -44,12 +53,48 @@ img { display: block; max-width: 100%; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 .tag { display: inline-flex; align-items: center; min-height: 27px; padding: 5px 11px; border-radius: 999px; color: var(--green); background: var(--green-pale); font-size: 12px; white-space: nowrap; }
-.primary-button, .secondary-button, .ghost-button, .danger-button { min-height: 48px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 14px; padding: 0 16px; font-size: 15px; font-weight: 650; text-decoration: none; transition: transform .12s ease, background .16s ease; }
-.primary-button { color: #fff; background: var(--green); }
-.primary-button:hover { background: var(--green-dark); }
-.secondary-button { color: var(--green); background: var(--green-pale); }
-.ghost-button { color: #4c5c53; background: #f1f4f2; }
-.danger-button { color: var(--danger); background: #fff0f0; }
+/* Frosted glass buttons. The kit's own GlassButton draws real refraction, but it only works on its
+ * own components; these four classes are used by 54 plain `<button>` call sites across the app.
+ * A CSS frost (`rgba` fill + `backdrop-filter`) gives them the same translucent, lit-from-within
+ * look with no markup changes and no added JavaScript, at the cost of the lens effect. The tint of
+ * each variant is unchanged in hue, only made semi-transparent, so the existing colour language
+ * still reads: green primary, pale-green secondary, neutral ghost, red danger. */
+.primary-button, .secondary-button, .ghost-button, .danger-button { position: relative; overflow: hidden; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 14px; padding: 0 16px; font-size: 15px; font-weight: 650; text-decoration: none; -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 2px 10px rgba(16, 44, 30, .08); transition: transform .18s cubic-bezier(.2, .8, .2, 1), background .18s ease, box-shadow .18s ease; }
+/* The kit's GlassButton swells and bends under the pointer because a shader redraws it. CSS cannot
+ * do that, so these buttons answer the pointer the way a lit glass surface would: they lift on
+ * hover with a deeper cast shadow, a soft highlight sweeps across the face, and a press pushes
+ * them back down. `::after` carries the sweep so no markup had to change. */
+.primary-button::after, .secondary-button::after, .ghost-button::after, .danger-button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(100deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .5) 50%, rgba(255, 255, 255, 0) 70%); translate: -110% 0; opacity: 0; transition: translate .55s cubic-bezier(.2, .8, .2, 1), opacity .18s ease; }
+.primary-button:hover:not(:disabled), .secondary-button:hover:not(:disabled), .ghost-button:hover:not(:disabled), .danger-button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 6px 18px rgba(16, 44, 30, .16); }
+.primary-button:hover:not(:disabled)::after, .secondary-button:hover:not(:disabled)::after, .ghost-button:hover:not(:disabled)::after, .danger-button:hover:not(:disabled)::after { translate: 110% 0; opacity: 1; }
+.primary-button:active:not(:disabled), .secondary-button:active:not(:disabled), .ghost-button:active:not(:disabled), .danger-button:active:not(:disabled) { transform: translateY(0) scale(.974); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 1px 4px rgba(16, 44, 30, .12); transition-duration: .06s; }
+/* A disabled button answers nothing, as the kit's own GlassButton does. */
+/* A `GlassButton` draws its own hover and press (the shader swells the body and writes `scale` on
+ * the host). The CSS lift above would fight that transform, so it is switched off on real glass
+ * hosts: they get the kit's motion, not both. `:where()` keeps this at zero specificity so the
+ * rule cannot outrank anything a component sets deliberately. */
+:where([data-glass-host].primary-button, [data-glass-host].secondary-button, [data-glass-host].ghost-button, [data-glass-host].danger-button) { transform: none !important; box-shadow: none; }
+:where([data-glass-host].primary-button, [data-glass-host].secondary-button, [data-glass-host].ghost-button, [data-glass-host].danger-button)::after { content: none; }
+.primary-button:disabled, .secondary-button:disabled, .ghost-button:disabled, .danger-button:disabled { box-shadow: none; }
+.primary-button { color: #fff; background: rgba(25, 122, 85, .9); }
+.primary-button:hover:not(:disabled) { background: rgba(18, 103, 70, .95); }
+.secondary-button { color: var(--green-dark); background: rgba(232, 243, 237, .82); }
+.secondary-button:hover:not(:disabled) { background: rgba(220, 239, 228, .9); }
+.ghost-button { color: #3d4a43; background: rgba(241, 244, 242, .75); }
+.ghost-button:hover:not(:disabled) { background: rgba(232, 238, 234, .85); }
+.danger-button { color: #a33f3f; background: rgba(255, 240, 240, .82); }
+.danger-button:hover:not(:disabled) { background: rgba(255, 228, 228, .9); }
+
+/* The smaller frosted controls answer the pointer the same way, one shade lighter: a lift and a
+ * deeper shadow on hover, a short push on press. They share the list so a new one inherits the
+ * behaviour instead of silently going flat. No highlight sweep here: at 34–44px it reads as a
+ * flicker rather than a shine. */
+.icon-button, .back-button, .month-arrow, .history-delete, .history-copy, .exercise-add, .exercise-delete, .end-button, .exercise-add-set, .simple-set-actions .set-delete { transition: transform .18s cubic-bezier(.2, .8, .2, 1), background .18s ease, box-shadow .18s ease; }
+.icon-button:hover:not(:disabled), .back-button:hover:not(:disabled), .month-arrow:hover:not(:disabled), .history-delete:hover:not(:disabled), .history-copy:hover:not(:disabled), .exercise-add:hover:not(:disabled), .exercise-delete:hover:not(:disabled), .end-button:hover:not(:disabled), .exercise-add-set:hover:not(:disabled), .simple-set-actions .set-delete:hover:not(:disabled) { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 5px 14px rgba(16, 44, 30, .14); }
+.icon-button:active:not(:disabled), .back-button:active:not(:disabled), .month-arrow:active:not(:disabled), .history-delete:active:not(:disabled), .history-copy:active:not(:disabled), .exercise-add:active:not(:disabled), .exercise-delete:active:not(:disabled), .end-button:active:not(:disabled), .exercise-add-set:active:not(:disabled), .simple-set-actions .set-delete:active:not(:disabled) { transform: translateY(0) scale(.96); transition-duration: .06s; }
+/* The larger option cards lift a touch further; they are chosen, not tapped. */
+.schedule-option { transition: transform .18s cubic-bezier(.2, .8, .2, 1), background .18s ease, box-shadow .18s ease; }
+.schedule-option:hover:not(:disabled) { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 8px 20px rgba(16, 44, 30, .14); }
 .full-button { width: 100%; margin-top: 16px; }
 .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 145px; color: var(--muted); text-align: center; gap: 8px; }
 .empty-title { color: #34433a; font-size: 15px; font-weight: 650; }
@@ -77,9 +122,6 @@ img { display: block; max-width: 100%; }
 .status-value small { margin-left: 3px; font-size: 11px; font-weight: 500; }
 .status-text { font-size: 14px; }
 .status-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.switcher { display: flex; gap: 4px; margin: 0 0 18px; padding: 4px; border-radius: 13px; background: #e9eeeb; }
-.switch-option { flex: 1; min-height: 40px; border: 0; border-radius: 10px; color: #6a776f; background: transparent; font-weight: 580; }
-.switch-option.selected { color: #21332a; background: #fff; box-shadow: 0 2px 6px rgba(25, 51, 36, .08); }
 .avatar, .profile-avatar { display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; color: var(--green); background: #dff0e5; font-weight: 750; }
 .avatar { width: 42px; height: 42px; font-size: 16px; }
 .home-heading { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 20px; }
@@ -97,10 +139,11 @@ img { display: block; max-width: 100%; }
 .calorie-progress .progress-fill, .calorie-track .progress-fill { background: linear-gradient(90deg, #197a55, #51a87c); }
 
 /* Bottom navigation */
-.tab-bar { position: fixed; z-index: 40; bottom: 0; left: 50%; width: min(100%, 560px); min-height: 64px; display: flex; justify-content: space-around; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); border-top: 1px solid var(--line); background: rgba(255,255,255,.97); box-shadow: 0 -5px 18px rgba(30, 48, 36, .04); backdrop-filter: blur(12px); }
-.tab-item { flex: 1; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 11px; color: #8b9690; font-size: 10px; text-decoration: none; }
+.tab-bar { position: fixed; z-index: 40; bottom: 0; left: 50%; width: min(100%, 560px); min-height: 64px; display: flex; justify-content: space-around; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); border-top: 1px solid rgba(255, 255, 255, .5); background: rgba(255, 255, 255, .72); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); box-shadow: 0 -6px 22px rgba(16, 44, 30, .1), inset 0 1px 0 rgba(255, 255, 255, .6); }
+/* #8b9690 sat at 2.9:1 on the frosted bar. Darkened like --muted so the 10px labels stay legible. */
+.tab-item { flex: 1; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 11px; color: #5a665f; font-size: 10px; text-decoration: none; transition: color .15s ease; }
 .tab-icon { height: 24px; font-size: 21px; line-height: 24px; }
-.tab-item.active { color: var(--green); font-weight: 680; }
+.tab-item.active { color: var(--green-dark); font-weight: 680; }
 
 /* Workout and plans */
 .workout-summary { padding: 18px; }
@@ -138,7 +181,7 @@ img { display: block; max-width: 100%; }
 .planned-editor { margin-top: 10px; padding: 13px; border: 1px solid #eff2f0; box-shadow: none; }
 .planned-editor-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .inline-actions { display: flex; gap: 2px; }
-.icon-button { width: 34px; height: 34px; border: 0; border-radius: 9px; color: #58665d; background: #f2f5f3; font-size: 20px; line-height: 1; }
+.icon-button { width: 34px; height: 34px; border: 0; border-radius: 9px; color: #46544c; background: rgba(242, 245, 243, .72); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 6px rgba(16, 44, 30, .08); font-size: 20px; line-height: 1; }
 .danger-icon { color: var(--danger); }
 .planned-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
 .planned-fields label, .field-label { display: flex; flex-direction: column; gap: 7px; color: #536158; font-size: 12px; font-weight: 570; }
@@ -160,7 +203,7 @@ img { display: block; max-width: 100%; }
 .session-page { padding-top: max(14px, env(safe-area-inset-top)); }
 .session-top { align-items: center; margin-bottom: 16px; }
 .session-title { margin: 4px 0 0; font-size: 20px; font-weight: 710; }
-.end-button { min-height: 40px; border: 1px solid #e5ebe7; border-radius: 12px; padding: 0 12px; color: var(--danger); background: #fff; font-size: 13px; }
+.end-button { min-height: 40px; border: 1px solid rgba(229, 235, 231, .8); border-radius: 12px; padding: 0 12px; color: var(--danger); background: rgba(255, 255, 255, .72); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 6px rgba(16, 44, 30, .07); font-size: 13px; }
 .timer-card { display: flex; align-items: center; justify-content: space-between; margin-top: 0; padding: 16px 18px; }
 .timer-caption { display: block; color: var(--muted); font-size: 11px; }
 .elapsed { display: block; margin-top: 5px; color: var(--green); font-size: 25px; font-variant-numeric: tabular-nums; }
@@ -283,7 +326,7 @@ img { display: block; max-width: 100%; }
 /* History */
 .calendar-card { padding: 16px 14px; }
 .calendar-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-.month-arrow { width: 42px; height: 42px; border: 0; border-radius: 12px; color: var(--green); background: #f3f7f4; font-size: 25px; }
+.month-arrow { width: 42px; height: 42px; border: 0; border-radius: 12px; color: var(--green-dark); background: rgba(243, 247, 244, .7); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 6px rgba(16, 44, 30, .07); font-size: 25px; }
 .month-label { font-size: 16px; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .weekday-row { margin-bottom: 5px; }
@@ -314,7 +357,7 @@ img { display: block; max-width: 100%; }
 .history-record { gap: 8px; }
 .history-record-open { min-width: 0; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 0; padding: 0; color: inherit; background: transparent; text-align: left; }
 .history-record-open > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
-.history-delete { min-height: 38px; flex: 0 0 auto; border: 0; border-radius: 9px; padding: 0 9px; color: var(--danger); background: #fff0f0; font-size: 11px; font-weight: 650; }
+.history-delete { min-height: 38px; flex: 0 0 auto; border: 0; border-radius: 9px; padding: 0 9px; color: #a33f3f; background: rgba(255, 240, 240, .8); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); font-size: 11px; font-weight: 650; }
 .period-switcher { display: flex; justify-content: space-between; gap: 4px; margin-bottom: 13px; }
 .period { min-height: 36px; flex: 1; border: 0; border-radius: 10px; color: var(--muted); background: transparent; font-size: 11px; }
 .period-selected { color: var(--green); background: var(--green-pale); font-weight: 680; }
@@ -352,7 +395,7 @@ img { display: block; max-width: 100%; }
 .body-day-record { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
 .body-day-record strong { color: #26372d; font-size: 17px; }
 .schedule-options { display: grid; gap: 9px; }
-.schedule-option { min-height: 66px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fbfcfb; text-align: left; }
+.schedule-option { min-height: 66px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; border: 1px solid rgba(237, 240, 238, .85); border-radius: 14px; padding: 12px 14px; background: rgba(251, 252, 251, .74); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 6px rgba(16, 44, 30, .06); text-align: left; }
 .schedule-option strong { color: #26372d; font-size: 14px; }
 .schedule-option span { color: var(--muted); font-size: 11px; }
 .schedule-option:disabled { opacity: .5; }
@@ -432,7 +475,7 @@ img { display: block; max-width: 100%; }
 .backup-note { margin: 12px 3px; line-height: 1.5; }
 
 .back-header { display: flex; align-items: center; gap: 11px; min-height: 48px; margin: 0 0 19px; }
-.back-button { width: 42px; height: 42px; flex: 0 0 auto; border: 0; border-radius: 12px; color: #405047; background: #eaf0ec; font-size: 27px; line-height: 1; }
+.back-button { width: 42px; height: 42px; flex: 0 0 auto; border: 0; border-radius: 12px; color: #36433c; background: rgba(234, 240, 236, .72); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 6px rgba(16, 44, 30, .07); font-size: 27px; line-height: 1; }
 .back-header .page-title { margin: 0; font-size: 21px; }
 .back-header .page-subtitle { margin-top: 4px; font-size: 11px; }
 .modal-backdrop { position: fixed; z-index: 70; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 18px 12px env(safe-area-inset-bottom); background: rgba(15, 27, 20, .38); }
@@ -506,13 +549,13 @@ img { display: block; max-width: 100%; }
 .exercise-group-list { padding: 0 8px 6px; }
 .exercise-group-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px; border-top: 1px solid #f4f6f5; }
 .exercise-group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.exercise-add { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--green-pale); color: var(--green); font-size: 13px; font-weight: 650; }
+.exercise-add { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(232, 243, 237, .8); color: var(--green-dark); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); font-size: 13px; font-weight: 650; }
 .exercise-group-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; }
 
 .history-record-with-copy { flex-wrap: wrap; }
 .history-record-with-copy .history-record-open { flex-basis: 100%; }
 .history-record-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
-.history-copy { min-height: 44px; border: 0; border-radius: 9px; padding: 0 12px; background: var(--green-pale); color: var(--green); font-size: 12px; font-weight: 650; }
+.history-copy { min-height: 44px; border: 0; border-radius: 9px; padding: 0 12px; background: rgba(232, 243, 237, .8); color: var(--green-dark); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); font-size: 12px; font-weight: 650; }
 
 .recognition-controls { min-width: 0; margin: 0; padding: 0; border: 0; }
 .recognition-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -623,14 +666,16 @@ img { display: block; max-width: 100%; }
 .exercise-details > div { min-height: 0; overflow: hidden; }
 .exercise-details.is-collapsed { grid-template-rows: 0fr; }
 .exercise-toggle { width: 100%; min-height: 44px; margin-top: 8px; }
-.app-main:has(~ .mini-workout) { padding-bottom: 112px; }
-.app-main:has(~ .mini-workout) .sticky-action { bottom: calc(190px + env(safe-area-inset-bottom)); }
-.mini-workout { position: fixed; z-index: 35; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); width: min(calc(100% - 32px), 528px); display: flex; align-items: center; gap: 12px; padding: 12px; margin: 0; }
-.mini-workout > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
-.mini-workout strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mini-workout .primary-button { flex-shrink: 0; text-decoration: none; }
+.app-main:has(~ .mini-workout-glass) { padding-bottom: 112px; }
+.app-main:has(~ .mini-workout-glass) .sticky-action { bottom: calc(190px + env(safe-area-inset-bottom)); }
+/* Floating glass card: it hovers over the page, so the glass has content to bend. */
+.mini-workout-glass { position: fixed; z-index: 35; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); width: min(calc(100% - 32px), 528px); display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 19px; }
+.mini-workout-body { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.mini-workout-body strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-workout-cta { flex-shrink: 0; background: var(--green); color: #fff; }
+.mini-workout-cta:hover { background: var(--green-dark); }
 .rest-notification-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; }
-@media (min-width: 561px) { .mini-workout { bottom: calc(98px + env(safe-area-inset-bottom)); } }
+@media (min-width: 561px) { .mini-workout-glass { bottom: calc(98px + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .exercise-details { transition: none; } }
 
 /* Compact rest panel; preserve touch targets and safe-area spacing. */
@@ -677,10 +722,13 @@ img { display: block; max-width: 100%; }
 .set-edit-toolbar > button { min-width: 44px; min-height: 44px; padding: 0 8px; }
 .complete-next { min-height: 46px; }
 .simple-add-exercise { min-height: 48px; margin-top: 12px; border: 1px solid var(--line); border-radius: 12px; background: transparent; font-size: 14px; }
-.session-footer { position: fixed; z-index: 26; left: 50%; transform: translateX(-50%); bottom: 0; width: min(100%, 560px); display: flex; gap: 10px; padding: 10px 18px calc(10px + env(safe-area-inset-bottom)); background: var(--page-bg); border-top: 1px solid var(--line); }
-.session-footer > button { flex: 1; min-height: 44px; }
+.session-footer-glass { position: fixed; z-index: 26; left: 50%; transform: translateX(-50%); bottom: calc(10px + env(safe-area-inset-bottom)); width: min(100%, 560px); display: flex; gap: 10px; padding: 0 18px; }
+.session-nav-group { flex: 1; min-width: 0; }
+.session-nav-group .session-nav-item { flex: 1; min-height: 48px; font-size: 15px; }
+.session-nav-group .session-nav-primary { background: var(--green); color: #fff; }
+.session-nav-group .session-nav-primary:hover { background: var(--green-dark); }
 .rest-widget { position: fixed; z-index: 25; right: max(18px, calc((100vw - 524px)/2)); bottom: calc(80px + env(safe-area-inset-bottom)); }
-.rest-tile { position: relative; width: 104px; height: 104px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; border: 1px solid #b7d7c5; border-radius: 18px; padding: 14px 8px 8px; background: white; box-shadow: 0 5px 18px rgba(28,68,48,.1); }
+.rest-tile { position: relative; width: 104px; height: 104px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; border: 1px solid rgba(183, 215, 197, .85); border-radius: 18px; padding: 14px 8px 8px; background: rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 22px rgba(28, 68, 48, .14); }
 .rest-tile .rest-label { color: var(--muted); font-size: 12px; font-weight: 400; }
 .rest-tile .rest-clock { font-size: 30px; line-height: 1; letter-spacing: -.04em; }
 .rest-tile-expand { position: absolute; top: 6px; right: 9px; color: var(--muted); font-size: 16px; }
@@ -688,14 +736,14 @@ img { display: block; max-width: 100%; }
 .rest-controls .ghost-button { min-height: 44px; }
 .rest-controls .button-row { margin-top: 8px; }
 .rest-controls .button-row button { min-height: 44px; }
-@media (min-width: 561px) { .session-footer { bottom: 22px; } .rest-widget { bottom: calc(102px + env(safe-area-inset-bottom)); } }
+@media (min-width: 561px) { .session-footer-glass { bottom: calc(22px + env(safe-area-inset-bottom)); } .rest-widget { bottom: calc(102px + env(safe-area-inset-bottom)); } }
 
 .simple-exercise .exercise-session-head { display: grid; grid-template-columns: minmax(0, 1fr) auto 36px 72px 36px 32px; }
-.exercise-add-set { min-height: 44px; padding: 0 4px; font-size: 12px; white-space: nowrap; border: 1px solid #b7d7c5; }
-.exercise-delete { display: grid; place-items: center; width: 36px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: #fdf5f5; color: var(--danger); }
+.exercise-add-set { min-height: 44px; padding: 0 4px; font-size: 12px; white-space: nowrap; border: 1px solid rgba(183, 215, 197, .85); border-radius: 9px; background: rgba(249, 251, 250, .7); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
+.exercise-delete { display: grid; place-items: center; width: 36px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: rgba(253, 245, 245, .8); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); color: #a33f3f; }
 .simple-set-actions { display: flex; justify-content: center; gap: 2px; }
 .simple-set-actions > button { flex: 0 0 44px; }
-.simple-set-actions .set-delete { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; color: var(--danger); border: 1px solid var(--line); border-radius: 9px; background: #f9fbfa; }
+.simple-set-actions .set-delete { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; color: #a33f3f; border: 1px solid rgba(237, 240, 238, .85); border-radius: 9px; background: rgba(249, 251, 250, .72); -webkit-backdrop-filter: blur(10px) saturate(1.4); backdrop-filter: blur(10px) saturate(1.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); }
 .trash-icon { position: relative; width: 12px; height: 14px; margin-top: 3px; border: 1.5px solid currentColor; border-top: 0; border-radius: 0 0 2px 2px; }
 .trash-icon::before { content: ''; position: absolute; width: 16px; height: 2px; background: currentColor; left: -3.5px; top: -3px; }
 .trash-icon::after { content: ''; position: absolute; width: 6px; height: 3px; border: 1.5px solid currentColor; border-bottom: 0; left: 1.5px; top: -6px; }
@@ -734,12 +782,13 @@ img { display: block; max-width: 100%; }
 .plan-more-settings > summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; list-style: none; cursor: pointer; font-size: 14px; }
 .plan-more-settings > summary::-webkit-details-marker { display: none; }
 .plan-more-settings > .field-label { margin-top: 12px; }
-.plan-save-bar { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(var(--plan-action-bottom) + env(safe-area-inset-bottom)); width: min(100%, 560px); padding: 8px 22px; background: var(--page-bg); }
-.plan-save-bar button { min-height: 46px; }
-.app-main:has(~ .mini-workout) .plan-editor-page { --plan-action-bottom: 188px; padding-bottom: calc(292px + env(safe-area-inset-bottom)); }
+.plan-save-bar { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(var(--plan-action-bottom) + env(safe-area-inset-bottom)); width: min(100%, 560px); padding: 8px 22px; }
+.plan-save-bar .plan-save-cta { min-height: 48px; background: var(--green); color: #fff; }
+.plan-save-bar .plan-save-cta:hover { background: var(--green-dark); }
+.app-main:has(~ .mini-workout-glass) .plan-editor-page { --plan-action-bottom: 188px; padding-bottom: calc(292px + env(safe-area-inset-bottom)); }
 @media (min-width: 561px) {
   .plan-editor-page { --plan-action-bottom: 98px; }
-  .app-main:has(~ .mini-workout) .plan-editor-page { --plan-action-bottom: 210px; }
+.app-main:has(~ .mini-workout-glass) .plan-editor-page { --plan-action-bottom: 210px; }
 }
 
 .diet-page .diet-meal-head { gap: 6px; flex-wrap: wrap; }

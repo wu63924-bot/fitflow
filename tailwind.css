@@ -1,0 +1,33 @@
+/* Tailwind CSS for the installed liquid-glass components.
+ *
+ * Preflight is deliberately NOT imported: `src/styles.css` is a hand-written design
+ * system that relies on browser defaults (heading margins, button font inheritance,
+ * list markers). Preflight's global reset would change the look of existing pages.
+ * Only the theme variables and the utilities layer are pulled in, so the `bg-*`,
+ * `h-*`, `rounded-*` and `text-*` classes used by `components/liquid-glass/` resolve
+ * to real declarations.
+ *
+ * `styles.css` is imported into the `components` layer instead of staying unlayered.
+ * Layered CSS always loses to unlayered CSS, so leaving it unlayered would let rules
+ * such as `button { color: inherit }` beat the glass components' own `text-*` classes.
+ * The layer order is declared up front so `utilities` still outranks `components`:
+ * without it, the layers would be ordered by first use and the design system would
+ * beat every utility class. */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "./src/styles.css" layer(components);
+
+/* Skipping Preflight leaves `<button>` with the browser's `border-style: outset`
+ * and a 2px border. The glass engine reads the host's border to decide whether it
+ * can be painted and refuses anything that is not `solid` or `none`, so every
+ * `GlassButton` stayed unpainted. Reset only the glass hosts, not the whole app.
+ * Utilities still win here (`border` sets the width back to 1px), and the width is
+ * 0 by default so a tinted button with no border class reads as borderless. */
+@layer base {
+  [data-glass-host] {
+    border-style: solid;
+    border-width: 0;
+  }
+}

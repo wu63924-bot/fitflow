@@ -12,7 +12,7 @@ import { FoodPhotoPage } from './pages/FoodPhotoPage';
 import { HistoryPage, DayDetailPage } from './pages/HistoryPages';
 import { ProfilePage, BodyDataPage, SettingsPage, DataManagementPage } from './pages/ProfilePages';
 import { SessionPage, WorkoutReportPage } from './pages/WorkoutSessionPages';
-import './styles.css';
+import '../tailwind.css';
 
 function App() {
   const [ready, setReady] = useState(false);

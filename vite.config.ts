@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { fileURLToPath, URL } from 'node:url';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(({ mode }) => {
@@ -8,6 +10,7 @@ export default defineConfig(({ mode }) => {
     base,
     plugins: [
       react(),
+      tailwindcss(),
       VitePWA({
         scope: base,
         registerType: 'autoUpdate',
@@ -30,10 +33,15 @@ export default defineConfig(({ mode }) => {
           ]
         },
         workbox: {
-          globPatterns: ['**/*.{html,js,css,svg,png,woff2}'],
+          globPatterns: ['**/*.{html,js,css,svg,png,jpg,woff2}'],
           navigateFallback: 'index.html'
         }
       })
-    ]
+    ],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url))
+      }
+    }
   };
 });

@@ -4,7 +4,7 @@ import type { ChangeEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { BackHeader, EmptyState, useToast } from '../components/UI';
 import { addMealItems, mealOrder, mealTitles } from '../repositories/mealRepository';
-import { createAiMealItem, recognizeFood, recognitionNotice } from '../services/foodRecognitionService';
+import { createAiMealItem, recognizeFood, recognitionNotice, recognitionMode, readAccessPassword, saveAccessPassword } from '../services/foodRecognitionService';
 import type { RecognizedFood } from '../services/foodRecognitionService';
 import { compressFoodImage } from '../utils/foodImage';
 import type { ProcessedFoodImage } from '../utils/foodImage';
@@ -33,6 +33,10 @@ export function FoodPhotoPage() {
   const [hasResult, setHasResult] = useState(false);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  // The password is typed once and kept on the device; only the server can say whether it is
+  // right, so it is not validated here — a wrong one comes back as 401 and is cleared there.
+  const [password, setPassword] = useState(() => readAccessPassword());
+  const needsPassword = recognitionMode === 'remote' && !password;
   const lock = useRef(false);
   const request = useRef(0);
   const recognitionAbort = useRef<AbortController | undefined>(undefined);
@@ -136,6 +140,14 @@ export function FoodPhotoPage() {
   return <div className="page nutrition-page recognition-page" data-recognition-state={state}>
     <BackHeader title="AI 拍照识别" subtitle="AI估算 · 请确认名称、重量与营养" />
     <p className="nutrition-photo-notice">{recognitionNotice}</p>
+    {needsPassword && <section className="card ai-password-gate">
+      <strong>需要访问密码</strong>
+      <p className="muted small">识别服务只允许本人使用。输入一次后可长期记住，只需在清除浏览器数据或密码变更后重新输入。</p>
+      <form onSubmit={event => { event.preventDefault(); const value = new FormData(event.currentTarget).get('aiPassword'); if (typeof value === 'string' && value) { saveAccessPassword(value); setPassword(value); setError(''); } }}>
+        <label className="field-label">访问密码<input className="text-input" name="aiPassword" type="password" autoComplete="current-password" required aria-label="AI 识别访问密码" /></label>
+        <GlassButton material="tinted" size="lg" type="submit" className="primary-button full-button bg-[#22855d] text-white">记住并继续</GlassButton>
+      </form>
+    </section>}
     <fieldset className="recognition-controls" disabled={state === 'analyzing' || saving}>
       <div className="recognition-inputs">
         <label className="upload-zone"><strong>拍照</strong><span className="muted small">使用摄像头</span><input ref={cameraInput} aria-label="拍照选择食物图片" type="file" accept="image/*" capture="environment" onClick={selecting} onChange={event => void choose(event)} /></label>

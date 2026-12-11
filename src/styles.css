@@ -194,6 +194,8 @@ img { display: block; max-width: 100%; }
 .custom-exercise-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 4px; }
 .custom-exercise-form select { grid-column: 1; }
 .custom-exercise-form button { grid-column: 2; grid-row: 1 / span 2; }
+.ai-password-gate { display: grid; gap: 10px; }
+.ai-password-gate form { display: grid; gap: 12px; }
 .toggle-row { display: flex; align-items: center; gap: 9px; min-height: 46px; margin-top: 6px; color: #4c5c53; font-size: 13px; }
 .toggle-row input, .setting-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--green); }
 .sticky-action { position: sticky; bottom: calc(78px + env(safe-area-inset-bottom)); width: 100%; margin-top: 20px; box-shadow: 0 5px 15px rgba(20, 69, 44, .14); }

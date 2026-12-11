@@ -1,4 +1,5 @@
 const definitions = {
+  UNAUTHORIZED: [401, '访问密码不正确或已失效'],
   RATE_LIMITED: [429, '请求过于频繁，请稍后再试'],
   BUSY: [429, '识别服务繁忙，请稍后再试'],
   INVALID_IMAGE: [400, '请选择有效且非空的食物图片'],

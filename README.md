@@ -148,6 +148,14 @@ The Vite PWA plugin generates a standalone manifest and service worker. The work
 
 本地 API 使用 Node 原生 HTTP，默认监听 `0.0.0.0:8788`（HOST/PORT 可由服务器环境变量设置），路由 `POST /api/food-recognition`。图片只在内存用于本次调用，不保存原图；AI 路径直接返回名称、克数、整份热量/蛋白质/碳水/脂肪与置信度，不匹配本地 Food 库。确认后直接保存营养快照，并标记“AI估算”；手动添加仍使用本地 Food 库。重量和营养独立编辑，修改重量不自动修改整份营养。
 
+### 访问密码（仅限本人使用）
+
+在后端 `.env` 设置 `AI_ACCESS_PASSWORD=值` 并重启 API，识别接口就只接受携带 `x-access-password` 请求头的调用；未设置时接口保持开放，升级不会打断已有部署。
+
+密码只在服务端校验，前端产物里没有它。前端在首次使用时弹出一张密码卡，密码存在本机 `localStorage`，因此只需输入一次；服务端返回 401 时会自动清除并要求重新输入。校验在读取请求体和限流之前完成，未授权请求既不消耗解析资源，也不占用限流额度。
+
+注意：这是使用门槛，不是强身份认证。`localStorage` 里的值可被本机读取，且传输层依赖 HTTPS —— 公开部署请务必走 HTTPS。
+
 将 provider 改回 `mock` 并重启前端即可回退。Provider 由 `VITE_FOOD_RECOGNITION_PROVIDER` 决定，不再根据开发或生产环境强制 Mock。`build:github` 使用 `.env.github` 中的 Remote 配置，调用 `https://fitflow-ai-tgazjqiieu.cn-beijing.fcapp.run`。前端配置仅包含公开地址，不包含 Qwen API Key。GitHub `/fitflow/` 和 Cloudflare `/` 构建方式保持原样。
 
 验证命令：`npm run typecheck`、`npm run typecheck:api`、`npm run test:recognition`、`npm run build`、`npm run build:github`。

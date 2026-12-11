@@ -5,6 +5,7 @@ import { ApiError } from './errors.ts';
 import { maxImageBytes, validateImage } from './image.ts';
 import { recognizeWithQwen } from './qwenVisionClient.ts';
 import { clientKey, RateLimiter } from './rateLimiter.ts';
+import { isAuthorized } from './auth.ts';
 
 const allowedOrigins = new Set([
   'https://wu63924-bot.github.io',
@@ -40,7 +41,7 @@ export function createApiServer(config: ApiConfig, request: typeof fetch = fetch
     const origin = req.headers.origin;
     if (origin && !isAllowedOrigin(origin)) { res.writeHead(403).end(); return; }
     if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
-    if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type'); res.writeHead(204).end(); return; }
+    if (req.method === 'OPTIONS') { res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS'); res.setHeader('Access-Control-Allow-Headers', 'Content-Type, x-access-password'); res.writeHead(204).end(); return; }
     if (req.url === '/health' && req.method === 'GET') {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: true, service: 'fitflow-ai' }));
@@ -53,6 +54,10 @@ export function createApiServer(config: ApiConfig, request: typeof fetch = fetch
     let foodCount = 0;
     let aiDurationMs = 0;
     try {
+      // Checked before the body is read: an unauthenticated caller should not make the server
+      // parse a multipart image, and it should not burn the caller's rate-limit budget either —
+      // the limiter is only consulted once the password is known to be right.
+      if (!isAuthorized(req.headers['x-access-password'], config.accessPassword)) { req.resume(); throw new ApiError('UNAUTHORIZED'); }
       if (!limiter.allow(clientKey(req.headers['x-forwarded-for']))) { req.resume(); throw new ApiError('RATE_LIMITED'); }
       const form = await readForm(req);
       if (form.getAll('image').length !== 1) throw new ApiError('INVALID_IMAGE');

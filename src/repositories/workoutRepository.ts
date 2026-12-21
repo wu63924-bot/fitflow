@@ -8,20 +8,12 @@ export function workoutDayEndsAt(startedAt: number): number {
   return end.getTime();
 }
 
-export async function expireWorkoutSessions(now = Date.now()): Promise<void> {
-  const active = await db.workoutSessions.where('status').equals('in_progress').toArray();
-  if (!active.some(session => now >= workoutDayEndsAt(session.startedAt))) return;
-  await db.transaction('rw', [db.workoutSessions, db.dailySchedules], async () => {
-    const sessions = await db.workoutSessions.where('status').equals('in_progress').toArray();
-    for (const session of sessions) {
-      const deadline = workoutDayEndsAt(session.startedAt);
-      if (now < deadline) continue;
-      await db.workoutSessions.put({ ...session, status: 'completed', endedAt: deadline - 1, restTimer: undefined });
-      const schedule = await db.dailySchedules.where('workoutSessionId').equals(session.id).first();
-      if (schedule) await db.dailySchedules.put({ ...schedule, status: 'completed', updatedAt: now });
-    }
-  });
+export function isWorkoutPendingResolution(session: Pick<WorkoutSession, 'status' | 'startedAt'>, now = Date.now()): boolean {
+  return session.status === 'in_progress' && now >= workoutDayEndsAt(session.startedAt);
 }
+
+// Kept for existing callers; reading history must never rewrite a session across days.
+export async function expireWorkoutSessions(_now = Date.now()): Promise<void> {}
 
 export async function listWorkoutSessions(): Promise<WorkoutSession[]> {
   await expireWorkoutSessions();
@@ -52,13 +44,6 @@ export async function mutateWorkoutSession(id: string, update: (session: Workout
   return db.transaction('rw', [db.workoutSessions, db.dailySchedules], async () => {
     const current = await db.workoutSessions.get(id);
     if (!current) return undefined;
-    if (current.status === 'in_progress' && Date.now() >= workoutDayEndsAt(current.startedAt)) {
-      const ended = { ...current, status: 'completed' as const, endedAt: workoutDayEndsAt(current.startedAt) - 1, restTimer: undefined };
-      await db.workoutSessions.put(ended);
-      const schedule = await db.dailySchedules.where('workoutSessionId').equals(id).first();
-      if (schedule) await db.dailySchedules.put({ ...schedule, status: 'completed', updatedAt: Date.now() });
-      return ended;
-    }
     const changed = cloneSession(current);
     update(changed);
     await db.workoutSessions.put(changed);

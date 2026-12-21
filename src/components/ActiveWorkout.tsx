@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { expireWorkoutSessions, workoutDayEndsAt, getInProgressSession, mutateWorkoutSession } from '../repositories/workoutRepository';
+import { getInProgressSession, isWorkoutPendingResolution, mutateWorkoutSession } from '../repositories/workoutRepository';
 import { getSettings } from '../repositories/settingsRepository';
 import { notificationPermission, notifyRestFinished, requestRestNotification } from '../services/restNotification';
 import { remainingSeconds } from '../utils/timer';
@@ -23,13 +23,10 @@ export function ActiveWorkout({ inSession }: { inSession: boolean }) {
     window.addEventListener('pageshow', tick);
     return () => { subscription.unsubscribe(); window.clearInterval(interval); document.removeEventListener('visibilitychange', tick); window.removeEventListener('pageshow', tick); };
   }, []);
+
   useEffect(() => {
-    if (session && now >= workoutDayEndsAt(session.startedAt)) void expireWorkoutSessions().catch(() => {});
-  }, [session, now]);
-  useEffect(() => {
-    if (session && now >= workoutDayEndsAt(session.startedAt)) return;
     const timer = session?.restTimer;
-    if (!session || !timer || timer.expiredNotified || remainingSeconds(timer, now) > 0) return;
+    if (!session || !timer || isWorkoutPendingResolution(session, now) || timer.expiredNotified || remainingSeconds(timer, now) > 0) return;
     let claimed = false;
     void mutateWorkoutSession(session.id, current => {
       if (current.status !== 'in_progress' || !current.restTimer || current.restTimer.restEndsAt !== timer.restEndsAt || current.restTimer.expiredNotified || remainingSeconds(current.restTimer, Date.now()) > 0) return;
@@ -46,11 +43,12 @@ export function ActiveWorkout({ inSession }: { inSession: boolean }) {
   }, [session, now, toast]);
   if (!session) return null;
   const remaining = session.restTimer ? remainingSeconds(session.restTimer, now) : 0;
+  const pendingResolution = isWorkoutPendingResolution(session, now);
   return <>
     {!inSession && <aside className="mini-workout-glass" aria-label="进行中的训练">
       <GlassLayer material="clear" tint={0.72} blur={3} swell={false} />
-      <div className="mini-workout-body"><span className="eyebrow">训练中 · {formatDuration((now - session.startedAt) / 1000)}</span><strong>{session.workoutDayName}</strong>{session.restTimer && <span className="small">{remaining ? `休息 ${formatClock(remaining)}` : '休息结束'}</span>}</div>
-      <GlassButton asChild material="tinted" size="md" className="mini-workout-cta"><Link to={`/workout/session/${session.id}`}>返回训练</Link></GlassButton>
+      <div className="mini-workout-body"><span className="eyebrow">{pendingResolution ? '训练待处理' : `训练中 · ${formatDuration((now - session.startedAt) / 1000)}`}</span><strong>{session.workoutDayName}</strong>{!pendingResolution && session.restTimer && <span className="small">{remaining ? `休息 ${formatClock(remaining)}` : '休息结束'}</span>}</div>
+      <GlassButton asChild material="tinted" size="md" className="mini-workout-cta"><Link to={`/workout/session/${session.id}`}>{pendingResolution ? '处理训练' : '返回训练'}</Link></GlassButton>
     </aside>}
   </>;
 }

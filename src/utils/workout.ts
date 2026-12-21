@@ -1,5 +1,7 @@
-import { Exercise, PlannedExercise, TrainingPlan, WorkoutDay, WorkoutSession, WorkoutSessionExercise, WorkoutSet } from '../types';
+import type { Exercise, PlannedExercise, TrainingPlan, WorkoutDay, WorkoutSession, WorkoutSessionExercise, WorkoutSet } from '../types';
 import { mockExercises } from '../data/mock';
+import { getCompletionSets, getVolumeSets } from '../services/analytics';
+export { getCompletionSets, getVolumeSets } from '../services/analytics';
 
 export function getTodayWorkoutDay(plan: TrainingPlan | undefined, date: Date = new Date()): WorkoutDay | undefined {
   if (!plan?.days.length) return undefined;
@@ -27,18 +29,15 @@ export function getPreviousPerformance(exerciseId: string, sessions: WorkoutSess
 }
 
 export function countSets(exercises: WorkoutSessionExercise[]): number {
-  return exercises.filter(exercise => !exercise.skipped).reduce((total, exercise) => total + exercise.sets.length, 0);
+  return exercises.reduce((total, exercise) => total + (Array.isArray(exercise.sets) ? exercise.sets.length : 0), 0);
 }
 
 export function countCompletedSets(session: WorkoutSession): number {
-  return session.exercises.reduce((total, exercise) => total + exercise.sets.filter(set => set.completed).length, 0);
+  return session.exercises.reduce((total, exercise) => total + getCompletionSets(exercise).length, 0);
 }
 
 export function calculateVolume(session: WorkoutSession): number {
-  return session.exercises.reduce((total, exercise) => {
-    if (exercise.category === '有氧') return total;
-    return total + exercise.sets.reduce((sum, set) => sum + (set.completed && Number.isFinite(set.weight) && Number.isFinite(set.reps) && set.weight >= 0 && set.reps > 0 ? set.weight * set.reps : 0), 0);
-  }, 0);
+  return session.exercises.reduce((total, exercise) => total + getVolumeSets(exercise).reduce((sum, set) => sum + set.weight * set.reps, 0), 0);
 }
 
 export function hasIncompleteSets(session: WorkoutSession): boolean {

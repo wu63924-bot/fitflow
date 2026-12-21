@@ -19,9 +19,16 @@ export function shiftDate(date: string, offset: number): string {
 }
 function week(date: string): string { const day = new Date(`${date}T12:00:00`).getDay(); return shiftDate(date, -((day + 6) % 7)); }
 function sum(values: number[]): number { return values.reduce((a, b) => a + b, 0); }
-function validSets(exercise: WorkoutSessionExercise): WorkoutSet[] {
-  return !exercise || exercise.skipped || exercise.category === '有氧' || !Array.isArray(exercise.sets) ? []
-    : exercise.sets.filter(set => set && set.completed === true && finite(set.weight) && set.weight >= 0 && set.weight <= 10000 && positive(set.reps) && set.reps <= 1000 && Number.isInteger(set.reps) && Number.isFinite(set.weight * set.reps));
+export function getCompletionSets(exercise: WorkoutSessionExercise | undefined): WorkoutSet[] {
+  if (!exercise || !Array.isArray(exercise.sets)) return [];
+  return exercise.sets.filter(set => Boolean(set) && set.completed === true && finite(set.weight) && set.weight >= 0 && positive(set.reps) && Number.isInteger(set.reps));
+}
+export function getVolumeSets(exercise: WorkoutSessionExercise | undefined): WorkoutSet[] {
+  if (!exercise || exercise.skipped || exercise.category === '有氧' || !Array.isArray(exercise.sets)) return [];
+  return exercise.sets.filter(set => getCompletionSets({ ...exercise, skipped: false, sets: [set] }).length === 1 && set.weight <= 10000 && set.reps <= 1000 && Number.isFinite(set.weight * set.reps));
+}
+export function hasCompletedWorkoutContent(session: Pick<WorkoutSession, 'exercises'> | undefined): boolean {
+  return Boolean(session && Array.isArray(session.exercises) && session.exercises.some(exercise => getCompletionSets(exercise).length > 0));
 }
 function buckets(start: string, end: string, step: 'day' | 'week' | 'month', points: ChartPoint[]): ChartPoint[] {
   const key = (date: string) => step === 'week' ? week(date) : step === 'month' ? `${date.slice(0, 7)}-01` : date;
@@ -50,7 +57,7 @@ export function calculateAnalytics(input: AnalyticsInput, days: number, today = 
     const involved = new Set<string>();
     const perSession = new Map<string, Performance>();
     for (const exercise of session.exercises) {
-      const sets = validSets(exercise);
+      const sets = getVolumeSets(exercise);
       if (!sets.length || typeof exercise.exerciseId !== 'string') continue;
       const exerciseVolume = sum(sets.map(set => set.weight * set.reps)); volume += exerciseVolume;
       const definition = input.exercises.find(item => item && item.id === exercise.exerciseId);

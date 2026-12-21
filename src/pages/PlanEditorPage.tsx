@@ -11,7 +11,7 @@ import { ExercisePicker } from '../components/ExercisePicker';
 import type { Exercise, TrainingPlan, WorkoutDay } from '../types';
 
 const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-type ParameterField = 'sets' | 'reps' | 'referenceWeight' | 'restSeconds';
+type ParameterField = 'sets' | 'reps' | 'repsMax' | 'referenceWeight' | 'restSeconds';
 
 function newPlan(): TrainingPlan {
   const now = Date.now();
@@ -84,11 +84,17 @@ export function PlanEditorPage() {
           }
           return number;
         }
-        const reps = readNumber(input?.reps ?? String(item.repsMin), '次数', 1);
-        // Retain the existing storage fields for old plans and backups; new edits use a fixed count.
+        const repsMin = readNumber(input?.reps ?? String(item.repsMin), '次数', 1);
+        const repsMax = readNumber(input?.repsMax ?? input?.reps ?? String(item.repsMax ?? item.repsMin), '次数上限', 1);
+        if (repsMax < repsMin) {
+          setSelectedDayId(day.id);
+          setExpandedExercises(current => ({ ...current, [item.id]: true }));
+          throw new Error(`${day.weekday}：请填写不少于次数下限的次数上限`);
+        }
+        // Preserve the existing range fields and only change parameters the user actually edited.
         return { ...item,
           sets: readNumber(input?.sets ?? String(item.sets), '组数（1–20）', 1, 20),
-          repsMin: reps, repsMax: reps,
+          repsMin, repsMax,
           referenceWeight: readNumber(input?.referenceWeight ?? String(item.referenceWeight ?? 0), '参考重量', 0, Infinity, false),
           restSeconds: readNumber(input?.restSeconds ?? String(item.restSeconds), '休息秒数（0–600）', 0, 600)
         };
@@ -123,12 +129,16 @@ export function PlanEditorPage() {
           {!selectedDay.exercises.length && <p className="muted small">还没有动作，点击下方添加。</p>}
         {selectedDay.exercises.slice().sort((a, b) => a.order - b.order).map((item, index) => {
           const exercise = exerciseOptions.find(definition => definition.id === item.exerciseId);
+          const repsMinInput = parameterInputs[item.id]?.reps ?? String(item.repsMin);
+          const repsMaxInput = parameterInputs[item.id]?.repsMax ?? parameterInputs[item.id]?.reps ?? String(item.repsMax ?? item.repsMin);
+          const repsText = repsMinInput === repsMaxInput ? `${repsMinInput} 次` : `${repsMinInput}–${repsMaxInput} 次`;
           return <div className="planned-editor plan-exercise-row" key={item.id}>
-            <button className="plan-exercise-summary" aria-expanded={Boolean(expandedExercises[item.id])} onClick={() => setExpandedExercises(current => ({ ...current, [item.id]: !current[item.id] }))}><span><strong>{exercise?.name ?? '未知动作'}</strong><small>{parameterInputs[item.id]?.sets ?? item.sets} 组 × {parameterInputs[item.id]?.reps ?? item.repsMin} 次 · {parameterInputs[item.id]?.referenceWeight ?? item.referenceWeight ?? 0} kg · 休息 {parameterInputs[item.id]?.restSeconds ?? item.restSeconds} 秒</small></span><span aria-hidden="true">{expandedExercises[item.id] ? '⌃' : '›'}</span></button>
+            <button className="plan-exercise-summary" aria-expanded={Boolean(expandedExercises[item.id])} onClick={() => setExpandedExercises(current => ({ ...current, [item.id]: !current[item.id] }))}><span><strong>{exercise?.name ?? '未知动作'}</strong><small>{parameterInputs[item.id]?.sets ?? item.sets} 组 × {repsText} · {parameterInputs[item.id]?.referenceWeight ?? item.referenceWeight ?? 0} kg · 休息 {parameterInputs[item.id]?.restSeconds ?? item.restSeconds} 秒</small></span><span aria-hidden="true">{expandedExercises[item.id] ? '⌃' : '›'}</span></button>
             {expandedExercises[item.id] && <>
             <div className="planned-fields">
               <label>组数<input type="number" min="1" max="20" step="1" inputMode="numeric" value={parameterInputs[item.id]?.sets ?? String(item.sets)} onChange={event => setParameterInput(item.id, 'sets', event.target.value)} /></label>
-              <label>次数<input type="number" min="1" step="1" inputMode="numeric" value={parameterInputs[item.id]?.reps ?? String(item.repsMin)} onChange={event => setParameterInput(item.id, 'reps', event.target.value)} /></label>
+              <label>次数<input type="number" min="1" step="1" inputMode="numeric" value={repsMinInput} onChange={event => setParameterInput(item.id, 'reps', event.target.value)} /></label>
+              <label>次数上限<input type="number" min="1" step="1" inputMode="numeric" value={repsMaxInput} onChange={event => setParameterInput(item.id, 'repsMax', event.target.value)} /></label>
               <label>参考重量 kg<input type="number" min="0" step="0.5" inputMode="decimal" value={parameterInputs[item.id]?.referenceWeight ?? String(item.referenceWeight ?? 0)} onChange={event => setParameterInput(item.id, 'referenceWeight', event.target.value)} /></label>
               <label>休息秒数<input type="number" min="0" max="600" step="1" inputMode="numeric" value={parameterInputs[item.id]?.restSeconds ?? String(item.restSeconds)} onChange={event => setParameterInput(item.id, 'restSeconds', event.target.value)} /></label>
             </div>

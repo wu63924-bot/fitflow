@@ -3,20 +3,55 @@ import { GlassButton } from '@/components/liquid-glass/glass-button';
 import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass/glass-button-group';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { findNextSet, getPreviousPerformance, hasIncompleteSets, plannedExerciseFromDefinition, countCompletedSets, countSets, calculateVolume, createSet } from '../utils/workout';
+import { findNextSet, getPreviousPerformance, hasIncompleteSets, plannedExerciseFromDefinition, countCompletedSets, countSets, calculateVolume, createSet, getCompletionSets } from '../utils/workout';
 import { adjustRestTimer, createRestTimer, remainingSeconds } from '../utils/timer';
 import { formatClock, formatDuration } from '../utils/format';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { listExercises } from '../repositories/exerciseRepository';
 import { getSettings } from '../repositories/settingsRepository';
-import { workoutDayEndsAt, getWorkoutSession, listWorkoutSessions, mutateWorkoutSession } from '../repositories/workoutRepository';
-import { addExerciseToWorkout } from '../services/workoutService';
+import { isWorkoutPendingResolution, getWorkoutSession, listWorkoutSessions, mutateWorkoutSession, deleteWorkoutSession } from '../repositories/workoutRepository';
+import { completeWorkoutSession, addExerciseToWorkout } from '../services/workoutService';
+import { hasCompletedWorkoutContent } from '../services/analytics';
 import { BackHeader, EmptyState, useToast } from '../components/UI';
 import { ExercisePicker } from '../components/ExercisePicker';
 import type { Exercise, WorkoutSession, WorkoutSessionExercise } from '../types';
 
 interface SessionLoaded { session?: WorkoutSession; sessions: WorkoutSession[]; autoRestTimer: boolean; vibrationEnabled: boolean; exercises: Awaited<ReturnType<typeof listExercises>>; }
 type SetInput = { weight?: string; reps?: string };
+
+const workoutDraftPrefix = 'fitflow.workoutDraft.v1.';
+
+function draftKey(sessionId: string): string { return `${workoutDraftPrefix}${sessionId}`; }
+
+function loadWorkoutDrafts(sessionId: string, session: WorkoutSession): Record<string, SetInput> {
+  if (session.status !== 'in_progress') return {};
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(draftKey(sessionId)) ?? '{}');
+    if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) return {};
+    const activeSets = new Set(session.exercises.flatMap(exercise => exercise.sets.filter(set => !set.completed).map(set => set.id)));
+    const restored: Record<string, SetInput> = {};
+    for (const [setId, raw] of Object.entries(stored as Record<string, unknown>)) {
+      if (!activeSets.has(setId) || typeof raw !== 'object' || raw === null || Array.isArray(raw)) continue;
+      const source = raw as Record<string, unknown>;
+      const input: SetInput = {};
+      if (typeof source.weight === 'string' && source.weight.trim() && Number.isFinite(Number(source.weight)) && Number(source.weight) >= 0) input.weight = source.weight;
+      if (typeof source.reps === 'string' && source.reps.trim() && Number.isInteger(Number(source.reps)) && Number(source.reps) >= 1) input.reps = source.reps;
+      if (input.weight !== undefined || input.reps !== undefined) restored[setId] = input;
+    }
+    return restored;
+  } catch { return {}; }
+}
+
+function saveWorkoutDrafts(sessionId: string, inputs: Record<string, SetInput>): void {
+  try {
+    if (!Object.keys(inputs).length) localStorage.removeItem(draftKey(sessionId));
+    else localStorage.setItem(draftKey(sessionId), JSON.stringify(inputs));
+  } catch { /* Draft persistence is optional when storage is unavailable. */ }
+}
+
+function clearWorkoutDrafts(sessionId: string): void {
+  try { localStorage.removeItem(draftKey(sessionId)); } catch { /* Optional local draft cleanup. */ }
+}
 
 function readSetValues(set: WorkoutSessionExercise['sets'][number], input: SetInput | undefined, label: string) {
   const weightInput = input?.weight ?? String(set.weight);
@@ -41,6 +76,7 @@ export function SessionPage() {
   const toast = useToast();
   const [now, setNow] = useState(Date.now());
   const [draftInputs, setDraftInputs] = useState<Record<string, SetInput>>({});
+  const [draftScope, setDraftScope] = useState('');
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [restDetailsOpen, setRestDetailsOpen] = useState(false);
   const [restDrafts, setRestDrafts] = useState<Record<string, string>>({});
@@ -60,13 +96,38 @@ export function SessionPage() {
   }, [refresh]);
 
   useEffect(() => {
-    if (session?.status === 'in_progress' && now >= workoutDayEndsAt(session.startedAt)) void refresh();
-  }, [session, now, refresh]);
+    const loadedSession = data?.session;
+    if (!loadedSession || draftScope === loadedSession.id) return;
+    setDraftInputs(loadedSession.status === 'in_progress' ? loadWorkoutDrafts(loadedSession.id, loadedSession) : {});
+    setDraftScope(loadedSession.id);
+  }, [data?.session, draftScope]);
+
+  useEffect(() => {
+    if (!draftScope || draftScope !== sessionId || session?.status !== 'in_progress') return;
+    saveWorkoutDrafts(sessionId, draftInputs);
+  }, [draftInputs, draftScope, sessionId, session?.status]);
 
   if (loading || !data) return <div className="page"><div className="loading-state"><span className="spinner" />正在恢复训练…</div></div>;
   if (!session || session.status !== 'in_progress') return <div className="page"><BackHeader title="训练已结束" /><EmptyState title="找不到进行中的训练">返回训练页开始新的训练。</EmptyState><GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" onClick={() => navigate('/workout')}>回到训练</GlassButton></div>;
   const activeData = data;
   const activeSession = session;
+  const pendingResolution = isWorkoutPendingResolution(activeSession, now);
+  const staleCanComplete = hasCompletedWorkoutContent(activeSession);
+
+  if (pendingResolution) return <div className="page session-page stale-session-page">
+    <BackHeader title="训练待处理" />
+    <section className="card stale-session-card">
+      <span className="eyebrow">跨日训练 · 待确认</span>
+      <h1 className="section-title">上一天的训练尚未结束</h1>
+      <p className="muted">开始于 {new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(activeSession.startedAt))}，已保存 {countCompletedSets(activeSession)} 组有效完成内容。系统不会自动把它记为完成。</p>
+      <p className="muted small">结束并保存会按当前时间写入完成记录；放弃本次训练会删除这条未完成记录，已完成组不会进入历史或统计，关联日历不再锁定，可继续当天的正常训练。</p>
+      <div className="button-row stale-session-actions">
+        <GlassButton material="tinted" size="lg" className="primary-button bg-[#22855d] text-white" disabled={!staleCanComplete} onClick={() => void onResolveStaleEnd()}>结束并保存</GlassButton>
+        <GlassButton material="tinted" size="lg" className="danger-button bg-[#fdf0f0] text-[#8f3535]" onClick={() => void onDiscardStale()}>放弃本次训练</GlassButton>
+      </div>
+      {!staleCanComplete && <p className="muted small">本次训练没有有效完成组，不能记为完成。可以放弃后重新开始。</p>}
+    </section>
+  </div>;
 
   const currentIndex = Math.max(0, Math.min(activeSession.currentExerciseIndex, Math.max(0, activeSession.exercises.length - 1)));
   const timer = activeSession.restTimer;
@@ -77,6 +138,7 @@ export function SessionPage() {
   async function mutate(change: (current: WorkoutSession) => void) {
     const updated = await mutateWorkoutSession(activeSession.id, change);
     if (updated) setData(current => current ? { ...current, session: updated, sessions: current.sessions.map(item => item.id === updated.id ? updated : item) } : current);
+    return updated;
   }
 
   function onInputChange(exerciseIndex: number, setIndex: number, field: 'weight' | 'reps', raw: string) {
@@ -104,20 +166,38 @@ export function SessionPage() {
     return values;
   }
 
+  function removeDraftIds(ids: string[]) {
+    setDraftInputs(current => {
+      const next = { ...current };
+      ids.forEach(id => { delete next[id]; });
+      return next;
+    });
+  }
+
+  function clearCurrentDrafts() {
+    clearWorkoutDrafts(activeSession.id);
+    setDraftInputs({});
+  }
+
   async function onMinimize() {
     try {
       const values = readDraftValues();
-      await mutate(current => applySetValues(current, values));
-      navigate('/home');
+      const updated = await mutate(current => applySetValues(current, values));
+      if (updated) {
+        clearCurrentDrafts();
+        navigate('/home');
+      }
     } catch (error) { toast(error instanceof Error ? error.message : '组数据保存失败'); }
   }
 
   async function onSaveSets() {
     try {
       const values = readDraftValues();
-      await mutate(current => applySetValues(current, values));
-      setDraftInputs(current => Object.fromEntries(Object.entries(current).filter(([id, input]) => input !== draftInputs[id])));
-      toast('组数据已保存');
+      const updated = await mutate(current => applySetValues(current, values));
+      if (updated) {
+        clearCurrentDrafts();
+        toast('组数据已保存');
+      }
     } catch (error) { toast(error instanceof Error ? error.message : '组数据保存失败'); }
   }
 
@@ -147,10 +227,7 @@ export function SessionPage() {
       if (next) current.restTimer = createRestTimer(next.exerciseIndex, next.setIndex, current.exercises[exerciseIndex].restSeconds, completedAt, current.exercises[next.exerciseIndex].id, next.set.id, activeSet.id);
       else current.restTimer = undefined;
     });
-    if (!set.completed) setDraftInputs(current => {
-      if (current[set.id] !== draftInputs[set.id]) return current;
-      const next = { ...current }; delete next[set.id]; return next;
-    });
+    if (!set.completed) removeDraftIds([set.id]);
   }
 
   async function onAddSet(exerciseIndex: number) {
@@ -170,6 +247,7 @@ export function SessionPage() {
       current.exercises[exerciseIndex].sets.splice(setIndex, 1);
       if (current.restTimer?.targetSetId === set.id || current.restTimer?.triggeredBySetId === set.id) current.restTimer = undefined;
     });
+    removeDraftIds([set.id]);
   }
 
   async function onSaveRest(exerciseIndex: number) {
@@ -208,7 +286,7 @@ export function SessionPage() {
   async function onDeleteExercise(index: number) {
     const exercise = activeSession.exercises[index];
     if (!exercise) return;
-    const completed = exercise.sets.filter(set => set.completed).length;
+    const completed = countCompletedSets({ ...activeSession, exercises: [exercise] });
     const message = completed
       ? `删除「${exercise.name}」会移除 ${completed} 组已完成数据，并从本次训练容量中移除，继续吗？`
       : `确定删除「${exercise.name}」吗？`;
@@ -224,19 +302,54 @@ export function SessionPage() {
       if (index < current.currentExerciseIndex) current.currentExerciseIndex -= 1;
       current.currentExerciseIndex = Math.max(0, Math.min(current.currentExerciseIndex, current.exercises.length - 1));
     });
+    removeDraftIds(exercise.sets.map(set => set.id));
   }
 
   async function onSkipExercise(index: number) {
     await mutate(current => { current.exercises[index].skipped = !current.exercises[index].skipped; });
   }
 
+  async function onResolveStaleEnd() {
+    try {
+      await completeWorkoutSession(activeSession.id);
+      clearCurrentDrafts();
+      toast('已结束并保存本次训练');
+      navigate(`/workout/report/${activeSession.id}`, { replace: true });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : '训练结束保存失败');
+    }
+  }
+
+  async function onDiscardStale() {
+    if (!window.confirm('放弃后这条未完成训练将被删除，已完成组不会进入历史或统计，关联日历也会解除锁定。继续吗？')) return;
+    try {
+      await deleteWorkoutSession(activeSession.id);
+      clearCurrentDrafts();
+      toast('已放弃本次未完成训练');
+      navigate('/workout', { replace: true });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : '放弃训练失败');
+    }
+  }
+
   async function onFinish() {
     let values: ReturnType<typeof readDraftValues>;
     try { values = readDraftValues(); }
     catch (error) { toast(error instanceof Error ? error.message : '请检查组数据'); return; }
+    const preview = structuredClone(activeSession);
+    applySetValues(preview, values);
+    if (!hasCompletedWorkoutContent(preview)) {
+      toast('本次训练尚无有效完成组，不能记为完成。请完成至少一组，或放弃本次训练。');
+      return;
+    }
     if (hasIncompleteSets(activeSession) && !window.confirm(`还有 ${incompleteSets} 组未完成。仍要结束训练吗？`)) return;
-    await mutate(current => { applySetValues(current, values); current.status = 'completed'; current.endedAt = Date.now(); current.restTimer = undefined; });
-    navigate(`/workout/report/${activeSession.id}`, { replace: true });
+    try {
+      await completeWorkoutSession(activeSession.id, current => applySetValues(current, values));
+      clearCurrentDrafts();
+      navigate(`/workout/report/${activeSession.id}`, { replace: true });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : '训练结束保存失败');
+    }
   }
 
   const exerciseViews = activeSession.exercises;
@@ -244,7 +357,7 @@ export function SessionPage() {
   return <div className="page session-page simple-session">
     <header className="session-toolbar"><GlassButton material="tinted" size="md" className="ghost-button bg-[#eef2f0] text-[#2c3831]" onClick={() => void onMinimize()}>‹ 返回主页</GlassButton><strong>FitFlow</strong><GlassButton material="tinted" size="md" className="end-button bg-[#fdf0f0] text-[#8f3535]" onClick={() => void onFinish()}>结束训练</GlassButton></header>
     <h1 className="session-title">{activeSession.workoutDayName}</h1>
-    <p className="session-summary"><span className="elapsed">{formatDuration((now - activeSession.startedAt) / 1000)}</span> · 已完成 {countCompletedSets(activeSession)}/{countSets(activeSession.exercises)} 组</p>
+    <p className="session-summary"><span className="elapsed">{formatDuration((now - activeSession.startedAt) / 1000)}</span> · 已完成 {countCompletedSets(activeSession)}/{countSets(activeSession.exercises)} 组{Object.keys(draftInputs).length > 0 && <span className="draft-save-note"> · 未提交输入已保存在本机</span>}</p>
     {timer && <RestNotificationOffer />}
     {exerciseViews.map((exercise, index) => <ExercisePanel key={exercise.id} collapsed={collapsed[exercise.id] ?? index !== currentIndex} onToggle={() => setCollapsed(current => ({ ...current, [exercise.id]: !(current[exercise.id] ?? index !== currentIndex) }))} exercise={exercise} exerciseIndex={index} sessions={activeData.sessions} draftInputs={draftInputs} onInputChange={onInputChange} onAdjustSet={onAdjustSet} onSaveSets={onSaveSets} onCompleteSet={onCompleteSet} onAddSet={onAddSet} onDeleteSet={onDeleteSet} onSkipExercise={onSkipExercise} onDeleteExercise={index => void onDeleteExercise(index)} restValue={restDrafts[exercise.id] ?? String(exercise.restSeconds)} onRestChange={(exerciseId, value) => setRestDrafts(current => ({ ...current, [exerciseId]: value }))} onSaveRest={index => void onSaveRest(index)} />)}
     {!exerciseViews.length && <EmptyState title="本次训练还没有动作">从动作库临时添加一个动作。</EmptyState>}
@@ -318,11 +431,12 @@ export function WorkoutReportPage() {
   const { data, loading } = useAsyncData(async () => getWorkoutSession(sessionId), [sessionId]);
   if (loading) return <div className="page"><div className="loading-state"><span className="spinner" />正在整理训练报告…</div></div>;
   if (!data) return <div className="page"><BackHeader title="训练报告" /><EmptyState title="找不到这次训练" /></div>;
+  if (data.status !== 'completed') return <div className="page"><BackHeader title="训练报告" /><EmptyState title="这次训练尚未完成">请先完成或在训练页处理当前训练，再查看报告。</EmptyState><GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" onClick={() => navigate(`/workout/session/${data.id}`)}>返回训练</GlassButton></div>;
   const minutes = Math.max(0, Math.round(((data.endedAt ?? Date.now()) - data.startedAt) / 60000));
   return <div className="page complete-page">
     <div className="complete-mark">✓</div><h1 className="complete-title">训练完成</h1><p className="complete-subtitle">{data.workoutDayName} · {new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit' }).format(new Date(data.endedAt ?? Date.now()))}</p>
     <div className="report-stats card"><div className="report-stat"><strong className="report-value">{formatDuration(minutes * 60)}</strong><span className="report-label">训练时长</span></div><div className="report-stat"><strong className="report-value">{countCompletedSets(data)}</strong><span className="report-label">完成组数</span></div><div className="report-stat"><strong className="report-value">{Math.round(calculateVolume(data)).toLocaleString()}</strong><span className="report-label">训练容量 kg</span></div></div>
-    <section className="section"><h2 className="section-title">动作表现</h2>{data.exercises.map(exercise => <div className="report-exercise card" key={exercise.id}><div className="row-between"><strong>{exercise.name}</strong><span className="muted small">{exercise.skipped ? '已跳过' : `${exercise.sets.filter(set => set.completed).length} / ${exercise.sets.length} 组`}</span></div><div className="detail-sets">{exercise.sets.filter(set => set.completed).map((set, index) => <span className="detail-set" key={set.id}>{index + 1}. {set.weight}kg × {set.reps}</span>)}</div></div>)}</section>
+    <section className="section"><h2 className="section-title">动作表现</h2>{data.exercises.map(exercise => { const completedSets = getCompletionSets(exercise); return <div className="report-exercise card" key={exercise.id}><div className="row-between"><strong>{exercise.name}</strong><span className="muted small">{exercise.skipped ? `已跳过${completedSets.length ? ` · 保留 ${completedSets.length} 组已完成记录，不计入容量` : ''}` : `${completedSets.length} / ${exercise.sets.length} 组`}</span></div><div className="detail-sets">{completedSets.map((set, index) => <span className="detail-set" key={set.id}>{index + 1}. {set.weight}kg × {set.reps}</span>)}</div></div>; })}</section>
     <GlassButton material="tinted" size="lg" className="primary-button full-button bg-[#22855d] text-white" onClick={() => navigate('/history')}>查看训练历史</GlassButton><GlassButton material="tinted" size="lg" className="secondary-button full-button report-home bg-[#e8f3ed] text-[#0f5a3d]" onClick={() => navigate('/home')}>返回首页</GlassButton>
   </div>;
 }

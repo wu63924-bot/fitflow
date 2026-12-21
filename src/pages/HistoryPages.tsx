@@ -4,7 +4,7 @@ import { GlassTabs } from '@/components/liquid-glass/glass-tabs';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { dateKey } from '../utils/format';
-import { calculateVolume, countCompletedSets } from '../utils/workout';
+import { calculateVolume, countCompletedSets, getCompletionSets } from '../utils/workout';
 import { BackHeader, EmptyState, Modal, PageHeader, SectionTitle, useToast } from '../components/UI';
 import { useAsyncData } from '../hooks/useAsyncData';
 import { listBodyRecords } from '../repositories/bodyRecordRepository';
@@ -210,10 +210,10 @@ export function DayDetailPage() {
     {data.sessions.map(session => <article className="session-record card" key={session.id}>
       <div className="row-between"><h2 className="section-title">{session.workoutDayName}</h2><span className="tag">{session.status === 'in_progress' ? '进行中' : `${Math.max(0, Math.round(((session.endedAt ?? session.startedAt) - session.startedAt) / 60000))} min`}</span></div>
       <div className="day-metrics"><div><strong>{countCompletedSets(session)}</strong><span>完成组数</span></div><div><strong>{Math.round(calculateVolume(session))}</strong><span>训练容量 kg</span></div></div>
-      {session.exercises.map(exercise => <div className="history-exercise" key={exercise.id}>
+      {session.exercises.map(exercise => { const completedSets = getCompletionSets(exercise); return <div className="history-exercise" key={exercise.id}>
         <div className="row-between"><strong>{exercise.name}</strong>{exercise.skipped && <span className="muted small">已跳过</span>}</div>
-        {exercise.sets.some(set => set.completed) ? <div className="detail-sets">{exercise.sets.filter(set => set.completed).map((set, index) => <span className="detail-set" key={set.id}>{index + 1}. {set.weight}kg × {set.reps}</span>)}</div> : !exercise.skipped && <span className="muted small">没有完成组</span>}
-      </div>)}
+        {completedSets.length ? <div className="detail-sets">{completedSets.map((set, index) => <span className="detail-set" key={set.id}>{index + 1}. {set.weight}kg × {set.reps}</span>)}</div> : !exercise.skipped && <span className="muted small">没有完成组</span>}
+      </div>; })}
       <div className="history-actions">
         {session.status === 'completed' && <button className="text-button" onClick={() => navigate(`/workout/report/${session.id}`)}>查看训练报告</button>}
         {session.status === 'completed' && isToday && <GlassButton material="tinted" size="md" className="secondary-button bg-[#e8f3ed] text-[#0f5a3d]" onClick={() => setEditingRecord(session)}>修改今日训练记录</GlassButton>}

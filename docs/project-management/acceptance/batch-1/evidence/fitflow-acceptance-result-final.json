@@ -1,0 +1,1427 @@
+{
+  "startedAt": "2026-12-21T03:07:05.160Z",
+  "finishedAt": "2026-12-21T03:11:17.849Z",
+  "kind": "主 Agent 代替用户执行的隔离实机验收，不是用户本人验收",
+  "note": "初次脚本出现提示条 DOM 选择器与 F03 趋势标题文本定位错误；已按实际 DOM 修正并续跑。定位错误不视为产品缺陷。",
+  "fixtureCorrections": [
+    {
+      "issue": "首轮 F02 新训练断言读取了注入时错误主键的 today 日程记录；应用按 id=date 未读取该夹具，改为从计划回退创建正确日程并成功启动新会话。",
+      "supersededChecks": [
+        {
+          "item": "F02",
+          "name": "放弃后可立即开始新的正常训练",
+          "pass": false,
+          "actual": {
+            "ctaBeforeNew": "开始训练",
+            "newSessionPath": "/workout/session/session-1797822556981-97939",
+            "newSummary": "00:00:00 · 已完成 0/20 组",
+            "altState": {
+              "oldSessionExists": false,
+              "oldScheduleExists": false,
+              "todaySchedule": {
+                "date": "2026-12-21",
+                "status": "planned"
+              },
+              "newSession": {
+                "id": "session-1797822556981-97939",
+                "status": "in_progress",
+                "name": "Push",
+                "exercises": 6
+              }
+            }
+          },
+          "expected": "新会话 URL；旧记录和日程不存在；今日计划关联新会话"
+        }
+      ]
+    },
+    {
+      "issue": "注入的昨日日程使用 f02-stale-end-schedule 主键，违反应用 id=date 约定；数据库状态已为 completed，但日详情按日期主键读不到。",
+      "scheduleBefore": [
+        {
+          "id": "f02-stale-end-schedule",
+          "date": "2026-12-20",
+          "status": "completed",
+          "sessionId": "f02-stale-end"
+        }
+      ],
+      "repaired": {
+        "changed": true,
+        "schedules": [
+          {
+            "id": "2026-12-20",
+            "date": "2026-12-20",
+            "status": "completed",
+            "sessionId": "f02-stale-end"
+          }
+        ]
+      }
+    },
+    {
+      "issue": "原 F02_END 的 UI 日卡片检查因同一夹具主键问题超时；修正后 UI 复核通过。",
+      "startScheduleText": "当天安排\nPush\n已完成\n\n6 个动作 · 6 组 · F04区间保真验收计划\n\n1. 杠铃卧推\n1 组 · 60×8 · 休息 120s\n2. 上斜哑铃卧推\n1 组 · 22×8 · 休息 90s\n3. 蝴蝶机夹胸\n1 组 · 35×10 · 休息 60s\n4. 绳索夹胸\n1 组 · 12.5×10 · 休息 60s\n5. 绳索下压\n1 组 · 25×10 · 休息 60s\n6. 哑铃过顶臂屈伸\n1 组 · 16×10 · 休息 60s"
+    },
+    {
+      "issue": "原 F05 合法文件基于错误日程主键的夹具导出，解析被深层结构校验拒绝；修正夹具主键后重建合法与损坏文件，UI 全流程复核通过。"
+    },
+    {
+      "issue": "F02 新训练断言再次因遗留的注入错键日程 f02-today-planned-schedule 失败；该记录是验收夹具，不是应用创建的日程。应用已创建 id=date 的正确日程并关联新会话。",
+      "supersededChecks": [
+        {
+          "item": "F02",
+          "name": "放弃后可立即开始新的正常训练（按应用实际日程主键回读）",
+          "pass": false,
+          "actual": {
+            "today": "2026-12-21",
+            "sessions": [
+              {
+                "id": "session-1797822556981-97939",
+                "status": "in_progress",
+                "name": "Push"
+              }
+            ],
+            "schedules": [
+              {
+                "id": "2026-12-21",
+                "date": "2026-12-21",
+                "status": "in_progress",
+                "sessionId": "session-1797822556981-97939"
+              },
+              {
+                "id": "f02-today-planned-schedule",
+                "date": "2026-12-21",
+                "status": "planned"
+              }
+            ],
+            "todaySchedule": {
+              "id": "2026-12-21",
+              "date": "2026-12-21",
+              "status": "in_progress",
+              "sessionId": "session-1797822556981-97939"
+            },
+            "newSession": {
+              "id": "session-1797822556981-97939",
+              "status": "in_progress",
+              "name": "Push"
+            }
+          },
+          "expected": "新 in_progress 会话；旧会话/旧计划夹具移除；应用创建的今日日程 id=date 且关联新会话"
+        }
+      ],
+      "cleanup": {
+        "today": "2026-12-21",
+        "removedInvalidFixture": true,
+        "sessions": [
+          {
+            "id": "session-1797822556981-97939",
+            "status": "in_progress",
+            "name": "Push"
+          }
+        ],
+        "schedules": [
+          {
+            "id": "2026-12-21",
+            "date": "2026-12-21",
+            "status": "in_progress",
+            "sessionId": "session-1797822556981-97939"
+          }
+        ],
+        "todaySchedule": {
+          "id": "2026-12-21",
+          "date": "2026-12-21",
+          "status": "in_progress",
+          "sessionId": "session-1797822556981-97939"
+        },
+        "newSession": {
+          "id": "session-1797822556981-97939",
+          "status": "in_progress",
+          "name": "Push"
+        }
+      }
+    }
+  ],
+  "profileDir": "C:\\Users\\wy\\.pi-desktop\\scratch\\90ac80af-8b3c-46f5-a137-40feb3f0bf3c\\fitflow-acceptance-profile",
+  "checks": [
+    {
+      "item": "fixture",
+      "name": "5174 主验收种子完整",
+      "pass": true,
+      "actual": {
+        "counts": {
+          "plans": 1,
+          "sessions": 4,
+          "schedules": 1,
+          "bodyRecords": 365
+        },
+        "plan": {
+          "id": "ppl",
+          "name": "F04区间保真验收计划",
+          "day": "F04验收训练日",
+          "reps": [
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ]
+          ]
+        },
+        "sessions": [
+          {
+            "id": "f01-draft",
+            "status": "in_progress",
+            "startedAt": 1797821830241,
+            "exercises": 1
+          },
+          {
+            "id": "f02-stale-end",
+            "status": "in_progress",
+            "startedAt": 1797724800000,
+            "exercises": 1
+          },
+          {
+            "id": "f03-skip",
+            "status": "in_progress",
+            "startedAt": 1797821860241,
+            "exercises": 1
+          },
+          {
+            "id": "f06-zero",
+            "status": "in_progress",
+            "startedAt": 1797821890241,
+            "exercises": 0
+          }
+        ],
+        "schedules": [
+          {
+            "id": "f02-stale-end-schedule",
+            "date": "2026-12-20",
+            "status": "in_progress",
+            "sessionId": "f02-stale-end"
+          }
+        ],
+        "peak": {
+          "date": "2026-08-06",
+          "weight": 78.9,
+          "height": 175
+        },
+        "draftKeys": []
+      },
+      "expected": "1/4/1/365，F04 计划全部 8–12"
+    },
+    {
+      "item": "fixture",
+      "name": "体重峰值样本存在",
+      "pass": true,
+      "actual": {
+        "date": "2026-08-06",
+        "weight": 78.9,
+        "height": 175
+      },
+      "expected": "2026-08-06 78.9kg"
+    },
+    {
+      "item": "fixture",
+      "name": "5175 独立 origin 种子完整",
+      "pass": true,
+      "actual": {
+        "sessions": [
+          {
+            "id": "f02-stale-discard",
+            "status": "in_progress",
+            "startedAt": 1797638400000
+          }
+        ],
+        "schedules": [
+          {
+            "id": "f02-discard-schedule",
+            "date": "2026-12-19",
+            "status": "in_progress",
+            "sessionId": "f02-stale-discard"
+          },
+          {
+            "id": "f02-today-planned-schedule",
+            "date": "2026-12-21",
+            "status": "planned"
+          }
+        ]
+      },
+      "expected": "1 条待放弃会话、2 条日程"
+    },
+    {
+      "item": "F03",
+      "name": "执行页跳过前后进度一致",
+      "pass": true,
+      "actual": {
+        "summaryBefore": "00:09:27 · 已完成 1/2 组",
+        "summarySkipped": "00:09:28 · 已完成 1/2 组",
+        "skippedClass": true
+      },
+      "expected": "均为 已完成 1/2 组"
+    },
+    {
+      "item": "F03",
+      "name": "报告保留 1 个完成组且容量为 0",
+      "pass": true,
+      "actual": {
+        "reportTitle": "训练完成",
+        "reportStats": "00:09:00\n训练时长\n1\n完成组数\n0\n训练容量 kg",
+        "reportExercises": [
+          "验收动作（跳过与容量）\n已跳过 · 保留 1 组已完成记录，不计入容量\n1. 40kg × 8"
+        ]
+      },
+      "expected": "完成组数 1；训练容量 0；已跳过保留 1 组"
+    },
+    {
+      "item": "F03",
+      "name": "历史日详情显示完成 1 组、容量 0",
+      "pass": true,
+      "actual": "F03跳过动作验收\n9 min\n1\n完成组数\n0\n训练容量 kg\n验收动作（跳过与容量）\n已跳过\n1. 40kg × 8\n查看训练报告\n修改今日训练记录\n删除记录",
+      "expected": "完成组数1；容量0；保留40kg×8"
+    },
+    {
+      "item": "F04",
+      "name": "初始计划六个动作均为 8–12 区间",
+      "pass": true,
+      "actual": {
+        "initialName": "F04区间保真验收计划",
+        "initialRows": [
+          "4 组 × 8–12 次 · 60 kg · 休息 120 秒",
+          "4 组 × 8–12 次 · 22 kg · 休息 90 秒",
+          "3 组 × 8–12 次 · 35 kg · 休息 60 秒",
+          "3 组 × 8–12 次 · 12.5 kg · 休息 60 秒",
+          "3 组 × 8–12 次 · 25 kg · 休息 60 秒",
+          "3 组 × 8–12 次 · 16 kg · 休息 60 秒"
+        ]
+      },
+      "expected": "计划名正确，6 个动作均为 8–12 次"
+    },
+    {
+      "item": "F01",
+      "name": "未提交输入显示保存提示并写入 localStorage 草稿",
+      "pass": true,
+      "actual": {
+        "draftNote": "00:10:13 · 已完成 1/2 组 · 未提交输入已保存在本机",
+        "draftValuesBeforeReload": {
+          "weight": "55",
+          "reps": "9"
+        },
+        "draftsBeforeReload": {
+          "fitflow.workoutDraft.v1.f01-draft": "{\"f01-set-draft\":{\"weight\":\"55\",\"reps\":\"9\"}}"
+        }
+      },
+      "expected": "显示未提交提示；localStorage 有草稿"
+    },
+    {
+      "item": "F01",
+      "name": "刷新后恢复 55kg×9 与未提交状态",
+      "pass": true,
+      "actual": {
+        "restoredValues": {
+          "weight": "55",
+          "reps": "9"
+        },
+        "restoredSummary": "00:10:14 · 已完成 1/2 组 · 未提交输入已保存在本机"
+      },
+      "expected": "55/9；1/2；未完成；草稿提示仍在"
+    },
+    {
+      "item": "F01",
+      "name": "标记完成后 2/2 且草稿清理",
+      "pass": true,
+      "actual": {
+        "afterCompleteSummary": "00:10:14 · 已完成 2/2 组",
+        "draftsAfterComplete": {}
+      },
+      "expected": "2/2，无草稿提示，localStorage 无草稿"
+    },
+    {
+      "item": "F01",
+      "name": "保存值刷新后保持且不再需要草稿",
+      "pass": true,
+      "actual": {
+        "persistedRows": [
+          {
+            "weight": "55",
+            "reps": "9",
+            "complete": true
+          },
+          {
+            "weight": "20",
+            "reps": "10",
+            "complete": true
+          }
+        ],
+        "persistedSummary": "00:10:14 · 已完成 2/2 组",
+        "draftsAfterReload": {}
+      },
+      "expected": "两组数据保持，2/2，无草稿"
+    },
+    {
+      "item": "F07",
+      "name": "一年图日期下拉框可读取峰值日期",
+      "pass": true,
+      "actual": {
+        "optionCount": 366,
+        "targetOption": {
+          "value": "227",
+          "text": "2026-08-06 · 78.9 kg"
+        },
+        "dropdownReadout": "2026-08-06 · 78.9 kg · 7日平均 71 kg"
+      },
+      "expected": "366 个日期选项；读数 2026-08-06 · 78.9 kg"
+    },
+    {
+      "item": "F07",
+      "name": "触摸年图峰值点读取最近日期",
+      "pass": true,
+      "actual": {
+        "clearedReadout": "点选图表或选择日期查看数值",
+        "peakPointBox": {
+          "x": 246.5538787841797,
+          "y": 779.9684448242188,
+          "width": 5.91168212890625,
+          "height": 5.91168212890625
+        },
+        "touchReadout": "2026-08-06 · 78.9 kg · 7日平均 71 kg"
+      },
+      "expected": "清空后触摸峰值点，读数 2026-08-06 · 78.9 kg"
+    },
+    {
+      "item": "F07",
+      "name": "键盘选择能力保留",
+      "pass": true,
+      "actual": "2026-08-06 · 78.9 kg · 7日平均 71 kg",
+      "expected": "Enter 聚焦 2026-08-06 后读数一致"
+    },
+    {
+      "item": "F03",
+      "name": "趋势统计与报告采用统一容量口径",
+      "pass": true,
+      "actual": "完成训练\n1 次 | 总训练时长\n0h 9min | 平均每周训练\n0.2 次 | 记录日平均热量\n暂无足够数据 | 范围内最近体重\n70 kg | 范围内体重变化\n+0.3 kg | 力量 / 有氧\n1 / 0 次 | 平均每次时长\n0h 9min | 最长一次\n0h 9min | 力量总容量\n0 kg·次",
+      "expected": "完成训练1次；力量/有氧1/0；力量总容量0 kg·次"
+    },
+    {
+      "item": "F03",
+      "name": "数据回读确认跳过状态与完成记录",
+      "pass": true,
+      "actual": {
+        "status": "completed",
+        "endedAt": 1797822428988,
+        "skipped": [
+          true
+        ],
+        "sets": [
+          [
+            {
+              "weight": 40,
+              "reps": 8,
+              "completed": true
+            },
+            {
+              "weight": 40,
+              "reps": 8,
+              "completed": false
+            }
+          ]
+        ]
+      },
+      "expected": "completed，首动作 skipped=true，保留 40×8 完成组"
+    },
+    {
+      "item": "F04",
+      "name": "仅修改名称保存后全部区间保真",
+      "pass": true,
+      "actual": {
+        "renamed": "F04区间保真验收计划-改名",
+        "rowsAfterRename": [
+          "4 组 × 8–12 次 · 60 kg · 休息 120 秒",
+          "4 组 × 8–12 次 · 22 kg · 休息 90 秒",
+          "3 组 × 8–12 次 · 35 kg · 休息 60 秒",
+          "3 组 × 8–12 次 · 12.5 kg · 休息 60 秒",
+          "3 组 × 8–12 次 · 25 kg · 休息 60 秒",
+          "3 组 × 8–12 次 · 16 kg · 休息 60 秒"
+        ]
+      },
+      "expected": "新名称；6 个动作仍为 8–12 次"
+    },
+    {
+      "item": "F04",
+      "name": "逐键输入 10 时上下限同步为 10",
+      "pass": true,
+      "actual": {
+        "afterFirstKey": {
+          "reps": "1",
+          "max": "1"
+        },
+        "summaryFirstKey": "4 组 × 1 次 · 60 kg · 休息 120 秒",
+        "afterSecondKey": {
+          "reps": "10",
+          "max": "10"
+        },
+        "summarySecondKey": "4 组 × 10 次 · 60 kg · 休息 120 秒"
+      },
+      "expected": "首键 1/1 摘要 1 次；次键 10/10 摘要 10 次"
+    },
+    {
+      "item": "F04",
+      "name": "显式编辑上限后形成 10–12 区间",
+      "pass": true,
+      "actual": {
+        "afterExplicitMax": {
+          "reps": "10",
+          "max": "12"
+        },
+        "summaryExplicitMax": "4 组 × 10–12 次 · 60 kg · 休息 120 秒"
+      },
+      "expected": "10/12；摘要 10–12 次"
+    },
+    {
+      "item": "F04",
+      "name": "清空重输次数时显式上限 12 保持",
+      "pass": true,
+      "actual": {
+        "afterClear": {
+          "reps": "",
+          "max": "12"
+        },
+        "afterClearRetype": {
+          "reps": "9",
+          "max": "12"
+        }
+      },
+      "expected": "清空时空/12；重输后 9/12"
+    },
+    {
+      "item": "F04",
+      "name": "粘贴 11 时显式上限 12 保持",
+      "pass": true,
+      "actual": {
+        "afterPaste": {
+          "reps": "11",
+          "max": "12"
+        },
+        "summaryPaste": "4 组 × 11–12 次 · 60 kg · 休息 120 秒"
+      },
+      "expected": "11/12；摘要 11–12 次"
+    },
+    {
+      "item": "F04",
+      "name": "非法区间 15>12 保存被拒绝并停留编辑页",
+      "pass": true,
+      "actual": {
+        "invalidValues": {
+          "reps": "15",
+          "max": "12"
+        },
+        "invalidToast": "周一：请填写不少于次数下限的次数上限",
+        "invalidUrl": "http://127.0.0.1:5174/workout/plans/ppl?day=ppl-mon"
+      },
+      "expected": "15/12；错误提示；不离开编辑页"
+    },
+    {
+      "item": "F04",
+      "name": "保存并重新打开后区间与名称持久化",
+      "pass": true,
+      "actual": {
+        "savedToast": "训练计划已保存",
+        "finalName": "F04区间保真验收计划-改名",
+        "finalRows": [
+          "4 组 × 9–12 次 · 60 kg · 休息 120 秒",
+          "4 组 × 8–12 次 · 22 kg · 休息 90 秒",
+          "3 组 × 8–12 次 · 35 kg · 休息 60 秒",
+          "3 组 × 8–12 次 · 12.5 kg · 休息 60 秒",
+          "3 组 × 8–12 次 · 25 kg · 休息 60 秒",
+          "3 组 × 8–12 次 · 16 kg · 休息 60 秒"
+        ]
+      },
+      "expected": "首动作 9–12；其余 5 个仍 8–12"
+    },
+    {
+      "item": "F04",
+      "name": "数据回读为 9–12 与 8–12，非目标参数未丢失",
+      "pass": true,
+      "actual": {
+        "name": "F04区间保真验收计划-改名",
+        "exercises": [
+          {
+            "id": "ppl-mon-bench",
+            "repsMin": 9,
+            "repsMax": 12,
+            "sets": 4,
+            "referenceWeight": 60,
+            "restSeconds": 120
+          },
+          {
+            "id": "ppl-mon-incline",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 4,
+            "referenceWeight": 22,
+            "restSeconds": 90
+          },
+          {
+            "id": "ppl-mon-fly",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 3,
+            "referenceWeight": 35,
+            "restSeconds": 60
+          },
+          {
+            "id": "ppl-mon-cable",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 3,
+            "referenceWeight": 12.5,
+            "restSeconds": 60
+          },
+          {
+            "id": "ppl-mon-pushdown",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 3,
+            "referenceWeight": 25,
+            "restSeconds": 60
+          },
+          {
+            "id": "ppl-mon-extension",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 3,
+            "referenceWeight": 16,
+            "restSeconds": 60
+          }
+        ]
+      },
+      "expected": "首动作 9–12；其余 8–12"
+    },
+    {
+      "item": "F21",
+      "name": "界面临时添加动作后原动作数据与完成状态未丢失",
+      "pass": true,
+      "actual": {
+        "addedLabel": "上斜俯卧撑",
+        "addedToast": "上一步 UI 已添加；本轮重开页面回读确认",
+        "summary": "00:11:53 · 已完成 2/3 组",
+        "originalRowsAfterAdd": [
+          {
+            "weight": "55",
+            "reps": "9",
+            "complete": true
+          },
+          {
+            "weight": "20",
+            "reps": "10",
+            "complete": true
+          }
+        ],
+        "dbAfterAdd": {
+          "exerciseCount": 2,
+          "exercises": [
+            {
+              "name": "验收动作（草稿与临时添加）",
+              "sets": [
+                {
+                  "weight": 55,
+                  "reps": 9,
+                  "completed": true
+                },
+                {
+                  "weight": 20,
+                  "reps": 10,
+                  "completed": true
+                }
+              ]
+            },
+            {
+              "name": "上斜俯卧撑",
+              "sets": [
+                {
+                  "weight": 0,
+                  "reps": 8,
+                  "completed": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": "2 个动作；原动作 55×9 与 20×10 均完成且保留"
+    },
+    {
+      "item": "F21",
+      "name": "并发安全复用既有自动化证据不重跑",
+      "pass": true,
+      "actual": {
+        "evidence": "FT-004 / FA-008：并行临时添加动作与事务修改均保留，无旧快照覆盖"
+      },
+      "expected": "本项仅为既有证据复用；本轮仅做界面追加保留检查"
+    },
+    {
+      "item": "F01",
+      "name": "结束训练后草稿清理并生成完整报告",
+      "pass": true,
+      "actual": {
+        "finishDialog": "还有 1 组未完成。仍要结束训练吗？",
+        "reportStats": "00:12:00\n训练时长\n2\n完成组数\n695\n训练容量 kg",
+        "reportExercises": [
+          "验收动作（草稿与临时添加）\n2 / 2 组\n1. 55kg × 9\n2. 20kg × 10",
+          "上斜俯卧撑\n0 / 1 组"
+        ],
+        "draftsAfterFinish": {},
+        "dbAfterFinish": {
+          "status": "completed",
+          "endedAt": 1797822544358,
+          "exerciseCount": 2,
+          "originalSets": [
+            {
+              "weight": 55,
+              "reps": 9,
+              "completed": true
+            },
+            {
+              "weight": 20,
+              "reps": 10,
+              "completed": true
+            }
+          ]
+        }
+      },
+      "expected": "completed，2 完成组，55×9/20×10 保留，无草稿"
+    },
+    {
+      "item": "F06",
+      "name": "零动作零完成组拒绝结束并保持进行中",
+      "pass": true,
+      "actual": {
+        "before": "00:10:54 · 已完成 0/0 组",
+        "toast": "本次训练尚无有效完成组，不能记为完成。请完成至少一组，或放弃本次训练。",
+        "urlAfter": "http://127.0.0.1:5174/workout/session/f06-zero",
+        "dbState": {
+          "status": "in_progress",
+          "exercises": 0
+        }
+      },
+      "expected": "提示拒绝；停留原页；DB 保持 in_progress"
+    },
+    {
+      "item": "F02",
+      "name": "跨日训练保持待处理并允许显式结束",
+      "pass": true,
+      "actual": {
+        "heading": "上一天的训练尚未结束",
+        "staleText": "跨日训练 · 待确认\n上一天的训练尚未结束\n\n开始于 12月20日 08:00，已保存 1 组有效完成内容。系统不会自动把它记为完成。\n\n结束并保存会按当前时间写入完成记录；放弃本次训练会删除这条未完成记录，已完成组不会进入历史或统计，关联日历不再锁定，可继续当天的正常训练。\n\n结束并保存\n放弃本次训练",
+        "endButtonDisabled": false
+      },
+      "expected": "待处理提示；1 组有效内容；按钮可用"
+    },
+    {
+      "item": "F02",
+      "name": "显式结束写入真实结束时间并按结束日归档",
+      "pass": true,
+      "actual": {
+        "reportTitle": "训练完成",
+        "reportStats": "27:09:00\n训练时长\n1\n完成组数\n320\n训练容量 kg",
+        "dbState": {
+          "session": {
+            "status": "completed",
+            "startedDate": "2026-12-20",
+            "endedDate": "2026-12-21",
+            "endedAt": 1797822545866
+          },
+          "schedule": {
+            "date": "2026-12-20",
+            "status": "completed",
+            "sessionId": "f02-stale-end"
+          }
+        }
+      },
+      "expected": "completed，开始 12-20，结束 12-21，容量 320"
+    },
+    {
+      "item": "F02",
+      "name": "关联日程留在开始日并标记完成",
+      "pass": true,
+      "actual": {
+        "date": "2026-12-20",
+        "status": "completed",
+        "sessionId": "f02-stale-end"
+      },
+      "expected": "12-20 completed 且仍关联"
+    },
+    {
+      "item": "F02",
+      "name": "结束日历史显示该训练",
+      "pass": true,
+      "actual": "F02跨日结束并保存验收\n1629 min\n1\n完成组数\n320\n训练容量 kg\n验收动作（跨日待处理）\n1. 40kg × 8\n查看训练报告\n修改今日训练记录\n删除记录",
+      "expected": "12-21 历史记录，1 组 320"
+    },
+    {
+      "item": "F02",
+      "name": "独立 origin 跨日待放弃样本存在",
+      "pass": true,
+      "actual": {
+        "heading": "上一天的训练尚未结束",
+        "staleText": "跨日训练 · 待确认\n上一天的训练尚未结束\n\n开始于 12月19日 08:00，已保存 1 组有效完成内容。系统不会自动把它记为完成。\n\n结束并保存会按当前时间写入完成记录；放弃本次训练会删除这条未完成记录，已完成组不会进入历史或统计，关联日历不再锁定，可继续当天的正常训练。\n\n结束并保存\n放弃本次训练"
+      },
+      "expected": "12-19 08:00，1 组有效内容"
+    },
+    {
+      "item": "F02",
+      "name": "放弃后解除锁定并回到训练入口",
+      "pass": true,
+      "actual": {
+        "discardToast": "已放弃本次未完成训练",
+        "ctaAfterDiscard": "开始训练",
+        "lastDialog": "放弃后这条未完成训练将被删除，已完成组不会进入历史或统计，关联日历也会解除锁定。继续吗？"
+      },
+      "expected": "已放弃提示；按钮为开始训练"
+    },
+    {
+      "item": "F02",
+      "name": "放弃后历史无未完成训练及关联日程",
+      "pass": true,
+      "actual": {
+        "historyStaleHasSession": 0,
+        "historyStaleScheduleCount": 0,
+        "historyStaleText": "‹\n12月19日\n\n星期六\n\n当天还没有安排\n训练日程会保存在本机。\n＋ 安排这一天添加当天备注\n饮食\n查看当日饮食 ›\n总热量\n0 kcal\n蛋白质\n0g\n碳水\n0g\n脂肪\n0g\n身体数据\n当天没有身体数据"
+      },
+      "expected": "无该训练记录、无日程"
+    },
+    {
+      "item": "F05",
+      "name": "损坏备份在预览前被拒绝",
+      "pass": true,
+      "actual": {
+        "corruptToast": "备份内容不完整或格式不正确",
+        "previewAfterCorrupt": 0,
+        "continueAfterCorrupt": 0
+      },
+      "expected": "错误提示；无预览；无继续恢复按钮"
+    },
+    {
+      "item": "fixtureCorrection",
+      "name": "仅修正隔离夹具日程主键以符合应用 id=date",
+      "pass": true,
+      "actual": {
+        "changed": true,
+        "schedules": [
+          {
+            "id": "2026-12-20",
+            "date": "2026-12-20",
+            "status": "completed",
+            "sessionId": "f02-stale-end"
+          }
+        ]
+      },
+      "expected": "id=date=2026-12-20，status=completed"
+    },
+    {
+      "item": "F02",
+      "name": "开始日历史保留已完成日程（夹具修正后 UI 复核）",
+      "pass": true,
+      "actual": "当天安排\nPush\n已完成\n\n6 个动作 · 6 组 · F04区间保真验收计划\n\n1. 杠铃卧推\n1 组 · 60×8 · 休息 120s\n2. 上斜哑铃卧推\n1 组 · 22×8 · 休息 90s\n3. 蝴蝶机夹胸\n1 组 · 35×10 · 休息 60s\n4. 绳索夹胸\n1 组 · 12.5×10 · 休息 60s\n5. 绳索下压\n1 组 · 25×10 · 休息 60s\n6. 哑铃过顶臂屈伸\n1 组 · 16×10 · 休息 60s",
+      "expected": "12-20 当天安排显示已完成"
+    },
+    {
+      "item": "fixtureCorrection",
+      "name": "重建 F05 文件以符合应用备份结构和日程主键",
+      "pass": true,
+      "actual": {
+        "valid": {
+          "ok": true,
+          "bodyRecords": 366,
+          "plans": 1,
+          "sessions": 4,
+          "schedules": 1
+        },
+        "corrupt": {
+          "rejected": true,
+          "error": "备份内容不完整或格式不正确"
+        }
+      },
+      "expected": "合法文件解析通过含 366 条身体记录；仅破坏动作结构的文件被拒绝"
+    },
+    {
+      "item": "F05",
+      "name": "包含合法大数值身体记录的备份可预览",
+      "pass": true,
+      "actual": {
+        "previewText": "fitflow-valid-large-body.json\n备份版本 3 · 导出于 2026-12-21T03:11:14.219Z\n1 个计划 · 4 次训练 · 1 个日历安排\n0 条饮食 · 22 种食物 · 0 个常吃\n366 条身体记录\n继续恢复数据",
+        "hasContinue": true
+      },
+      "expected": "预览显示 366 条身体记录及继续恢复按钮"
+    },
+    {
+      "item": "F05",
+      "name": "确认恢复成功且预览关闭",
+      "pass": true,
+      "actual": {
+        "restoredToast": "数据已恢复",
+        "confirmText": "确认恢复备份\n×\n\n将恢复 1 个训练计划、4 次训练、1 个日历安排、0 条饮食、22 种食物、0 个常吃和 366 条身体记录。恢复后，当前本地数据会被备份内容替换。\n\n替换本地数据并恢复\n返回"
+      },
+      "expected": "提示数据已恢复；确认框显示 366 条"
+    },
+    {
+      "item": "F05",
+      "name": "合法 2000kg/400cm 记录恢复并刷新持久",
+      "pass": true,
+      "actual": {
+        "dbAfterRestore": {
+          "record": {
+            "date": "2020-01-01",
+            "weight": 2000,
+            "height": 400
+          },
+          "schedules": [
+            {
+              "id": "2026-12-20",
+              "date": "2026-12-20",
+              "status": "completed"
+            }
+          ],
+          "counts": {
+            "plans": 1,
+            "bodyRecords": 366,
+            "sessions": 4,
+            "schedules": 1
+          }
+        },
+        "bodyDayText": "体重\n2000 kg\n身高 400 cm",
+        "bodyDayTextAfterReload": "体重\n2000 kg\n身高 400 cm",
+        "dbAfterReload": {
+          "record": {
+            "date": "2020-01-01",
+            "weight": 2000,
+            "height": 400
+          },
+          "bodyCount": 366,
+          "planCount": 1
+        }
+      },
+      "expected": "2000kg/400cm；366 条身体记录；日程已正确恢复；刷新后保持"
+    },
+    {
+      "item": "F02",
+      "name": "放弃后可立即开始新的正常训练（清理注入错键夹具后回读）",
+      "pass": true,
+      "actual": {
+        "today": "2026-12-21",
+        "removedInvalidFixture": true,
+        "sessions": [
+          {
+            "id": "session-1797822556981-97939",
+            "status": "in_progress",
+            "name": "Push"
+          }
+        ],
+        "schedules": [
+          {
+            "id": "2026-12-21",
+            "date": "2026-12-21",
+            "status": "in_progress",
+            "sessionId": "session-1797822556981-97939"
+          }
+        ],
+        "todaySchedule": {
+          "id": "2026-12-21",
+          "date": "2026-12-21",
+          "status": "in_progress",
+          "sessionId": "session-1797822556981-97939"
+        },
+        "newSession": {
+          "id": "session-1797822556981-97939",
+          "status": "in_progress",
+          "name": "Push"
+        }
+      },
+      "expected": "仅剩应用创建的今日日程 id=date；status=in_progress 且关联新的 in_progress 会话；旧记录不存在"
+    }
+  ],
+  "sections": {
+    "fixture": {
+      "mainBefore": {
+        "counts": {
+          "plans": 1,
+          "sessions": 4,
+          "schedules": 1,
+          "bodyRecords": 365
+        },
+        "plan": {
+          "id": "ppl",
+          "name": "F04区间保真验收计划",
+          "day": "F04验收训练日",
+          "reps": [
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ],
+            [
+              8,
+              12
+            ]
+          ]
+        },
+        "sessions": [
+          {
+            "id": "f01-draft",
+            "status": "in_progress",
+            "startedAt": 1797821830241,
+            "exercises": 1
+          },
+          {
+            "id": "f02-stale-end",
+            "status": "in_progress",
+            "startedAt": 1797724800000,
+            "exercises": 1
+          },
+          {
+            "id": "f03-skip",
+            "status": "in_progress",
+            "startedAt": 1797821860241,
+            "exercises": 1
+          },
+          {
+            "id": "f06-zero",
+            "status": "in_progress",
+            "startedAt": 1797821890241,
+            "exercises": 0
+          }
+        ],
+        "schedules": [
+          {
+            "id": "f02-stale-end-schedule",
+            "date": "2026-12-20",
+            "status": "in_progress",
+            "sessionId": "f02-stale-end"
+          }
+        ],
+        "peak": {
+          "date": "2026-08-06",
+          "weight": 78.9,
+          "height": 175
+        },
+        "draftKeys": []
+      },
+      "altBefore": {
+        "sessions": [
+          {
+            "id": "f02-stale-discard",
+            "status": "in_progress",
+            "startedAt": 1797638400000
+          }
+        ],
+        "schedules": [
+          {
+            "id": "f02-discard-schedule",
+            "date": "2026-12-19",
+            "status": "in_progress",
+            "sessionId": "f02-stale-discard"
+          },
+          {
+            "id": "f02-today-planned-schedule",
+            "date": "2026-12-21",
+            "status": "planned"
+          }
+        ]
+      }
+    },
+    "F07": {
+      "optionCount": 366,
+      "targetOption": {
+        "value": "227",
+        "text": "2026-08-06 · 78.9 kg"
+      },
+      "dropdownReadout": "2026-08-06 · 78.9 kg · 7日平均 71 kg",
+      "clearedReadout": "点选图表或选择日期查看数值",
+      "touchReadout": "2026-08-06 · 78.9 kg · 7日平均 71 kg",
+      "keyboardReadout": "2026-08-06 · 78.9 kg · 7日平均 71 kg"
+    },
+    "F03": {
+      "metricText": "完成训练\n1 次 | 总训练时长\n0h 9min | 平均每周训练\n0.2 次 | 记录日平均热量\n暂无足够数据 | 范围内最近体重\n70 kg | 范围内体重变化\n+0.3 kg | 力量 / 有氧\n1 / 0 次 | 平均每次时长\n0h 9min | 最长一次\n0h 9min | 力量总容量\n0 kg·次",
+      "dbState": {
+        "status": "completed",
+        "endedAt": 1797822428988,
+        "skipped": [
+          true
+        ],
+        "sets": [
+          [
+            {
+              "weight": 40,
+              "reps": 8,
+              "completed": true
+            },
+            {
+              "weight": 40,
+              "reps": 8,
+              "completed": false
+            }
+          ]
+        ]
+      },
+      "priorExecutionAndReportChecks": "前 3 项 F03 检查已在第一次 UI 执行中通过并保留"
+    },
+    "F04": {
+      "renamed": "F04区间保真验收计划-改名",
+      "rowsAfterRename": [
+        "4 组 × 8–12 次 · 60 kg · 休息 120 秒",
+        "4 组 × 8–12 次 · 22 kg · 休息 90 秒",
+        "3 组 × 8–12 次 · 35 kg · 休息 60 秒",
+        "3 组 × 8–12 次 · 12.5 kg · 休息 60 秒",
+        "3 组 × 8–12 次 · 25 kg · 休息 60 秒",
+        "3 组 × 8–12 次 · 16 kg · 休息 60 秒"
+      ],
+      "afterFirstKey": {
+        "reps": "1",
+        "max": "1"
+      },
+      "afterSecondKey": {
+        "reps": "10",
+        "max": "10"
+      },
+      "afterExplicitMax": {
+        "reps": "10",
+        "max": "12"
+      },
+      "afterClear": {
+        "reps": "",
+        "max": "12"
+      },
+      "afterClearRetype": {
+        "reps": "9",
+        "max": "12"
+      },
+      "afterPaste": {
+        "reps": "11",
+        "max": "12"
+      },
+      "invalidValues": {
+        "reps": "15",
+        "max": "12"
+      },
+      "invalidToast": "周一：请填写不少于次数下限的次数上限",
+      "savedToast": "训练计划已保存",
+      "finalName": "F04区间保真验收计划-改名",
+      "finalRows": [
+        "4 组 × 9–12 次 · 60 kg · 休息 120 秒",
+        "4 组 × 8–12 次 · 22 kg · 休息 90 秒",
+        "3 组 × 8–12 次 · 35 kg · 休息 60 秒",
+        "3 组 × 8–12 次 · 12.5 kg · 休息 60 秒",
+        "3 组 × 8–12 次 · 25 kg · 休息 60 秒",
+        "3 组 × 8–12 次 · 16 kg · 休息 60 秒"
+      ],
+      "dbPlan": {
+        "name": "F04区间保真验收计划-改名",
+        "exercises": [
+          {
+            "id": "ppl-mon-bench",
+            "repsMin": 9,
+            "repsMax": 12,
+            "sets": 4,
+            "referenceWeight": 60,
+            "restSeconds": 120
+          },
+          {
+            "id": "ppl-mon-incline",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 4,
+            "referenceWeight": 22,
+            "restSeconds": 90
+          },
+          {
+            "id": "ppl-mon-fly",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 3,
+            "referenceWeight": 35,
+            "restSeconds": 60
+          },
+          {
+            "id": "ppl-mon-cable",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 3,
+            "referenceWeight": 12.5,
+            "restSeconds": 60
+          },
+          {
+            "id": "ppl-mon-pushdown",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 3,
+            "referenceWeight": 25,
+            "restSeconds": 60
+          },
+          {
+            "id": "ppl-mon-extension",
+            "repsMin": 8,
+            "repsMax": 12,
+            "sets": 3,
+            "referenceWeight": 16,
+            "restSeconds": 60
+          }
+        ]
+      }
+    },
+    "F01_F21": {
+      "summary": "00:11:53 · 已完成 2/3 组",
+      "addedLabel": "上斜俯卧撑",
+      "addedToast": "上一步 UI 已添加；本轮重开页面回读确认",
+      "originalRowsAfterAdd": [
+        {
+          "weight": "55",
+          "reps": "9",
+          "complete": true
+        },
+        {
+          "weight": "20",
+          "reps": "10",
+          "complete": true
+        }
+      ],
+      "dbAfterAdd": {
+        "exerciseCount": 2,
+        "exercises": [
+          {
+            "name": "验收动作（草稿与临时添加）",
+            "sets": [
+              {
+                "weight": 55,
+                "reps": 9,
+                "completed": true
+              },
+              {
+                "weight": 20,
+                "reps": 10,
+                "completed": true
+              }
+            ]
+          },
+          {
+            "name": "上斜俯卧撑",
+            "sets": [
+              {
+                "weight": 0,
+                "reps": 8,
+                "completed": false
+              }
+            ]
+          }
+        ]
+      },
+      "finishDialog": "还有 1 组未完成。仍要结束训练吗？",
+      "reportStats": "00:12:00\n训练时长\n2\n完成组数\n695\n训练容量 kg",
+      "reportExercises": [
+        "验收动作（草稿与临时添加）\n2 / 2 组\n1. 55kg × 9\n2. 20kg × 10",
+        "上斜俯卧撑\n0 / 1 组"
+      ],
+      "draftsAfterFinish": {},
+      "dbAfterFinish": {
+        "status": "completed",
+        "endedAt": 1797822544358,
+        "exerciseCount": 2,
+        "originalSets": [
+          {
+            "weight": 55,
+            "reps": 9,
+            "completed": true
+          },
+          {
+            "weight": 20,
+            "reps": 10,
+            "completed": true
+          }
+        ]
+      },
+      "priorF01Checks": "草稿写入、刷新恢复、完成清理、保存值刷新保持 4 项已通过并保留"
+    },
+    "F06": {
+      "before": "00:10:54 · 已完成 0/0 组",
+      "toast": "本次训练尚无有效完成组，不能记为完成。请完成至少一组，或放弃本次训练。",
+      "urlAfter": "http://127.0.0.1:5174/workout/session/f06-zero",
+      "dbState": {
+        "status": "in_progress",
+        "exercises": 0
+      }
+    },
+    "F02_END": {
+      "failed": true,
+      "error": "locator.waitFor: Timeout 9000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.daily-schedule-card') to be visible\u001b[22m\n\n    at C:\\Users\\wy\\.pi-desktop\\scratch\\90ac80af-8b3c-46f5-a137-40feb3f0bf3c\\resume-acceptance.mjs:301:24\n    at async runSection (C:\\Users\\wy\\.pi-desktop\\scratch\\90ac80af-8b3c-46f5-a137-40feb3f0bf3c\\resume-acceptance.mjs:60:27)\n    at async file:///C:/Users/wy/.pi-desktop/scratch/90ac80af-8b3c-46f5-a137-40feb3f0bf3c/resume-acceptance.mjs:268:3",
+      "startScheduleText": "当天安排\nPush\n已完成\n\n6 个动作 · 6 组 · F04区间保真验收计划\n\n1. 杠铃卧推\n1 组 · 60×8 · 休息 120s\n2. 上斜哑铃卧推\n1 组 · 22×8 · 休息 90s\n3. 蝴蝶机夹胸\n1 组 · 35×10 · 休息 60s\n4. 绳索夹胸\n1 组 · 12.5×10 · 休息 60s\n5. 绳索下压\n1 组 · 25×10 · 休息 60s\n6. 哑铃过顶臂屈伸\n1 组 · 16×10 · 休息 60s",
+      "fixtureKeyCorrected": true
+    },
+    "F02_DISCARD": {
+      "heading": "上一天的训练尚未结束",
+      "staleText": "跨日训练 · 待确认\n上一天的训练尚未结束\n\n开始于 12月19日 08:00，已保存 1 组有效完成内容。系统不会自动把它记为完成。\n\n结束并保存会按当前时间写入完成记录；放弃本次训练会删除这条未完成记录，已完成组不会进入历史或统计，关联日历不再锁定，可继续当天的正常训练。\n\n结束并保存\n放弃本次训练",
+      "discardToast": "已放弃本次未完成训练",
+      "ctaAfterDiscard": "开始训练",
+      "historyStaleHasSession": 0,
+      "historyStaleScheduleCount": 0,
+      "historyStaleText": "‹\n12月19日\n\n星期六\n\n当天还没有安排\n训练日程会保存在本机。\n＋ 安排这一天添加当天备注\n饮食\n查看当日饮食 ›\n总热量\n0 kcal\n蛋白质\n0g\n碳水\n0g\n脂肪\n0g\n身体数据\n当天没有身体数据",
+      "newSessionPath": "/workout/session/session-1797822556981-97939",
+      "newSummary": "00:00:00 · 已完成 0/20 组",
+      "altState": {
+        "oldSessionExists": false,
+        "oldScheduleExists": false,
+        "todaySchedule": {
+          "date": "2026-12-21",
+          "status": "planned"
+        },
+        "newSession": {
+          "id": "session-1797822556981-97939",
+          "status": "in_progress",
+          "name": "Push",
+          "exercises": 6
+        }
+      }
+    },
+    "F05": {
+      "backupResultValid": true,
+      "fileParse": {
+        "valid": {
+          "ok": true,
+          "bodyRecords": 366,
+          "plans": 1,
+          "sessions": 4,
+          "schedules": 1
+        },
+        "corrupt": {
+          "rejected": true,
+          "error": "备份内容不完整或格式不正确"
+        }
+      },
+      "corruptToast": "备份内容不完整或格式不正确",
+      "previewAfterCorrupt": 0,
+      "continueAfterCorrupt": 0,
+      "previewText": "fitflow-valid-large-body.json\n备份版本 3 · 导出于 2026-12-21T03:11:14.219Z\n1 个计划 · 4 次训练 · 1 个日历安排\n0 条饮食 · 22 种食物 · 0 个常吃\n366 条身体记录\n继续恢复数据",
+      "hasContinue": true,
+      "confirmText": "确认恢复备份\n×\n\n将恢复 1 个训练计划、4 次训练、1 个日历安排、0 条饮食、22 种食物、0 个常吃和 366 条身体记录。恢复后，当前本地数据会被备份内容替换。\n\n替换本地数据并恢复\n返回",
+      "restoredToast": "数据已恢复",
+      "dbAfterRestore": {
+        "record": {
+          "date": "2020-01-01",
+          "weight": 2000,
+          "height": 400
+        },
+        "schedules": [
+          {
+            "id": "2026-12-20",
+            "date": "2026-12-20",
+            "status": "completed"
+          }
+        ],
+        "counts": {
+          "plans": 1,
+          "bodyRecords": 366,
+          "sessions": 4,
+          "schedules": 1
+        }
+      },
+      "bodyDayText": "体重\n2000 kg\n身高 400 cm",
+      "bodyDayTextAfterReload": "体重\n2000 kg\n身高 400 cm",
+      "dbAfterReload": {
+        "record": {
+          "date": "2020-01-01",
+          "weight": 2000,
+          "height": 400
+        },
+        "bodyCount": 366,
+        "planCount": 1
+      }
+    },
+    "fixtureCorrection": {
+      "altState": {
+        "today": "2026-12-21",
+        "sessions": [
+          {
+            "id": "session-1797822556981-97939",
+            "status": "in_progress",
+            "name": "Push"
+          }
+        ],
+        "schedules": [
+          {
+            "id": "2026-12-21",
+            "date": "2026-12-21",
+            "status": "in_progress",
+            "sessionId": "session-1797822556981-97939"
+          },
+          {
+            "id": "f02-today-planned-schedule",
+            "date": "2026-12-21",
+            "status": "planned"
+          }
+        ],
+        "todaySchedule": {
+          "id": "2026-12-21",
+          "date": "2026-12-21",
+          "status": "in_progress",
+          "sessionId": "session-1797822556981-97939"
+        },
+        "newSession": {
+          "id": "session-1797822556981-97939",
+          "status": "in_progress",
+          "name": "Push"
+        }
+      },
+      "scheduleBefore": [
+        {
+          "id": "f02-stale-end-schedule",
+          "date": "2026-12-20",
+          "status": "completed",
+          "sessionId": "f02-stale-end"
+        }
+      ],
+      "repaired": {
+        "changed": true,
+        "schedules": [
+          {
+            "id": "2026-12-20",
+            "date": "2026-12-20",
+            "status": "completed",
+            "sessionId": "f02-stale-end"
+          }
+        ]
+      },
+      "startScheduleText": "当天安排\nPush\n已完成\n\n6 个动作 · 6 组 · F04区间保真验收计划\n\n1. 杠铃卧推\n1 组 · 60×8 · 休息 120s\n2. 上斜哑铃卧推\n1 组 · 22×8 · 休息 90s\n3. 蝴蝶机夹胸\n1 组 · 35×10 · 休息 60s\n4. 绳索夹胸\n1 组 · 12.5×10 · 休息 60s\n5. 绳索下压\n1 组 · 25×10 · 休息 60s\n6. 哑铃过顶臂屈伸\n1 组 · 16×10 · 休息 60s"
+    }
+  },
+  "dialogs": [],
+  "errors": []
+}
